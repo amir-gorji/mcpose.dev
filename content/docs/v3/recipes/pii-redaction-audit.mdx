@@ -3,8 +3,10 @@ title: "PII redaction + audit"
 description: "Keep raw PII out of audit logs with middleware ordering."
 ---
 
-This is the origin use case for mcpose: a financial-grade MCP server where every Elasticsearch tool response must be scrubbed of PII before it reaches the LLM or the audit log.
+This recipe is one worked example of middleware composition: a transformer inside an observer.
+The scenario is a financial MCP server where every Elasticsearch tool response must be scrubbed of PII before it reaches the client or the audit trail.
 Two middleware layers sit in front of the upstream: one redacts the response, the other records it in a tamper-evident audit trail.
+Policy and consent gates compose the same way; see the [capability map](/docs/v3/getting-started/introduction/#problems) for the rest.
 
 ## The recipe [#recipe]
 

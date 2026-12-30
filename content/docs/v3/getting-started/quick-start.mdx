@@ -10,7 +10,7 @@ Give your proxy a name and keep the upstream unchanged.
 
 - Node.js `20` or newer.
 - `@modelcontextprotocol/sdk ^1.17.0` as a peer dependency.
-- TypeScript is optional — mcpose ships ESM with first-class types.
+- TypeScript is optional: mcpose ships ESM with first-class types.
 
 ## Install [#install]
 
@@ -18,7 +18,7 @@ Give your proxy a name and keep the upstream unchanged.
 # core
 npm install mcpose
 
-# peer dependency — installed separately
+# peer dependency, installed separately
 npm install @modelcontextprotocol/sdk@"^1.17.0"
 
 # compliance audit trails (optional)
@@ -40,7 +40,7 @@ const backend = await createBackendClient({
   args: ['/path/to/backend-server.mjs'],
 });
 
-// 2 · Define middleware — before and after the upstream call
+// 2 · Define middleware: before and after the upstream call
 const logging: ToolMiddleware = async (req, next) => {
   console.error(`→ ${req.params.name}`);
   const result = await next(req);
@@ -55,7 +55,7 @@ await startProxy(backend, {
 });
 ```
 
-<Note kicker="Note · Middleware order">Middleware arrays use **response-processing order**: the first element processes the response first. To keep raw PII out of audit logs, write `toolMiddleware: [piiMW, auditMW]` — the audit layer then only ever sees redacted data.</Note>
+<Note kicker="Note · Middleware order">Middleware arrays use **response-processing order**: the first element processes the response first. Put gates and transformers first and observers last. With `toolMiddleware: [policyMW, transformMW, auditMW]`, audit records refused calls and sees the transformed response.</Note>
 
 ## Run it [#run]
 
@@ -76,7 +76,7 @@ Point any client at it:
 ```
 
 Serving over HTTP instead?
-Swap `startProxy` for `startHttpProxy` — mTLS, session limits, per-session identity resolution, and SSE reconnect replay live there.
+Swap `startProxy` for `startHttpProxy`, which adds mTLS, session limits, per-session identity resolution, and SSE reconnect replay.
 
 ## Routing paths [#routing]
 
@@ -84,7 +84,7 @@ For each tool or resource, the proxy picks one of three paths:
 
 | Path | Option | Behavior |
 | --- | --- | --- |
-| Hidden | hiddenTools | Omitted from lists; rejected with `TOOL_HIDDEN` at call time — still audited. |
+| Hidden | hiddenTools | Omitted from lists; rejected with `TOOL_HIDDEN` at call time; audit still records the attempt. |
 | Pass-through | passThroughTools | Forwarded raw; transformers skipped, wrapped observers still run. |
 | Middleware | everything else | Routed through the full `toolMiddleware` pipeline. |
 

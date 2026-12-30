@@ -3,9 +3,9 @@
 import styles from './mesh-section.module.css';
 
 const MESH_ROWS = [
-  { tool: 'docs__search', target: 'Docs server / search' },
-  { tool: 'crm__lookup', target: 'CRM server / lookup' },
-  { tool: 'files__read', target: 'Files server / read' },
+  { tool: 'docs__search', target: 'Docs upstream / search' },
+  { tool: 'crm__lookup', target: 'CRM upstream / lookup' },
+  { tool: 'files__read', target: 'Files upstream / read' },
 ] as const;
 
 export default function MeshSection() {
@@ -27,12 +27,12 @@ export default function MeshSection() {
     <section aria-label="Multi-server mesh" className={styles.section}>
       <div className={styles.card}>
         <div className={styles.copyCol}>
-          <h2 className={styles.heading}>Your gateway. Your middleware.</h2>
+          <h2 className={styles.heading}>Many upstreams. One audit trail.</h2>
           <p className={styles.subheading}>
-            Many servers. One MCP endpoint. Behavior you control in TypeScript.
+            Named upstreams share one MCP endpoint, one pipeline, and one set of rules.
           </p>
           <p className={styles.description}>
-            Combine docs, CRM, and file tools behind one proxy. Add shared behavior once. Deploy the library in your own application.
+            Put docs, CRM, and file servers behind one mesh. Write identity, policy, and audit once instead of once per server. An upstream that fails drops out of the tool list and the others stay available.
           </p>
           <div className={styles.actionRow}>
             <a
@@ -40,7 +40,7 @@ export default function MeshSection() {
               className="btn btn-secondary"
               onClick={handleExploreMesh}
             >
-              Explore the gateway example
+              Explore the mesh example
             </a>
           </div>
         </div>

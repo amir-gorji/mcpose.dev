@@ -2,9 +2,9 @@
   "title": "Packages",
   "pages": [
     "mcpose",
+    "audit",
     "policy",
     "consent",
-    "audit",
     "testing",
     "otel",
     "store-redis",

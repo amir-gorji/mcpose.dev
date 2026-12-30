@@ -1,4 +1,4 @@
-export type PresetId = 'transform' | 'filter' | 'mesh' | 'audit';
+export type PresetId = 'policy' | 'audit' | 'filter' | 'mesh' | 'transform';
 
 export interface PresetData {
   readonly id: PresetId;
@@ -20,30 +20,43 @@ export interface PresetData {
 
 export const PRESETS: readonly PresetData[] = [
   {
-    id: 'transform',
-    label: 'Transform',
-    heading: 'Transform a response',
-    request: 'search({ query: "deployment" })',
-    before: ['The deployment guide is ready.'],
-    after: ['The deployment guide is ready.', 'Source: internal docs'],
-    explanation: 'The response carries the extra context your middleware added.',
-    guideUrl: '/docs/v3/recipes/transform-responses/',
-    codeSnippet: `import { hasToolContent } from 'mcpose';
-import type { ToolMiddleware } from 'mcpose';
-
-const withSource: ToolMiddleware = async (req, next) => {
-  const result = await next(req);
-  if (!hasToolContent(result)) return result;
-  return {
-    ...result,
-    content: [...result.content, {
-      type: 'text',
-      text: 'Source: internal docs',
-    }],
-  };
-};
-// In ProxyOptions:
-toolMiddleware: [withSource]`,
+    id: 'policy',
+    label: 'Authorize',
+    heading: 'Authorize by role',
+    request: 'delete_index({ name: "accounts" })',
+    before: ['Identity role: analyst', 'Tool: delete_index'],
+    after: ['Policy decision: deny', 'POLICY_DENIED · upstream not called'],
+    explanation:
+      'No rule allows this role to call delete_index, so the call is rejected. Audit sits outside the gate and records the refusal.',
+    guideUrl: '/docs/v3/packages/policy/',
+    codeSnippet: `const policy = createPolicyMiddleware({
+  rules: [{
+    id: 'analyst-read',
+    effect: 'allow',
+    roles: ['analyst'],
+    tools: ['search', 'summary'],
+  }],
+});
+// In ProxyOptions: gate inside, observer outside.
+toolMiddleware: [policy.middleware, audit.middleware]`,
+  },
+  {
+    id: 'audit',
+    label: 'Audit',
+    heading: 'Keep the evidence',
+    request: 'search({ query: "account" })',
+    before: ['Identity role: analyst', 'Tool: search'],
+    after: ['Response returned', 'Audit event recorded'],
+    explanation:
+      'The event joins an HMAC chain. A signed replay manifest covers the session when the HTTP session closes.',
+    guideUrl: '/docs/v3/packages/audit/',
+    codeSnippet: `// In ProxyOptions:
+toolMiddleware: [policy.middleware, audit.middleware],
+promptMiddleware: [policy.promptMiddleware, audit.promptMiddleware]
+// In the HTTP proxy lifecycle options:
+onSessionClosed: async (id) => {
+  await audit.closeSession(id);
+}`,
   },
   {
     id: 'filter',
@@ -80,26 +93,32 @@ toolMiddleware: [withSource]`,
     explanation:
       'Backend keys are part of the public tool name. The selected call routes to docs.',
     guideUrl: '/docs/v3/concepts/mesh/',
-    codeSnippet: `await startProxy(
+    codeSnippet: `await startHttpProxy(
   { docs: docsClient, crm: crmClient },
-  { name: 'workspace-proxy', toolMiddleware: [withSource] },
+  { name: 'workspace-proxy', toolMiddleware: [policy.middleware, audit.middleware] },
+  { resolveIdentity, onSessionClosed: audit.closeSession },
 );`,
   },
   {
-    id: 'audit',
-    label: 'Add audit',
-    heading: 'Keep the evidence',
+    id: 'transform',
+    label: 'Transform',
+    heading: 'Transform a response',
     request: 'search({ query: "account" })',
     before: ['Account: demo@example.test'],
-    after: ['Account: [REDACTED]', 'Audit event recorded'],
+    after: ['Account: [REDACTED]'],
     explanation:
-      'The audit sees the transformed response. Session evidence is finalized when the HTTP session closes.',
-    guideUrl: '/docs/v3/recipes/pii-redaction-audit/',
-    codeSnippet: `// Transformer inside, observer outside.
-toolMiddleware: [redact, audit.middleware]
-// In the HTTP proxy lifecycle options:
-onSessionClosed: async (id) => {
-  await audit.closeSession(id);
-}`,
+      'Redaction is one example of a transformer. Others add context, reshape content, or drop fields.',
+    guideUrl: '/docs/v3/recipes/transform-responses/',
+    codeSnippet: `const redact: ToolMiddleware = async (req, next) =>
+  mapToolResult(await next(req), {
+    onText: (block) => ({
+      ...block,
+      text: block.text.replace(/demo@example\\.test/g, '[REDACTED]'),
+    }),
+    onOther: () => null,
+    onStructured: () => undefined,
+  });
+// In ProxyOptions: transformer inside, observer outside.
+toolMiddleware: [redact, audit.middleware]`,
   },
 ] as const;

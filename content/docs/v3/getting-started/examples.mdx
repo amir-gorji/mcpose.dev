@@ -1,6 +1,6 @@
 ---
 title: "Examples"
-description: "Worked examples of common proxy setups."
+description: "Runnable proxies for governance, OAuth upstreams, and redaction with audit."
 ---
 
 Runnable, well-commented examples live in the repository's [`examples/`](https://github.com/amir-gorji/mcpose/tree/main/examples) directory.
@@ -11,9 +11,9 @@ The examples resolve the workspace packages directly, so they run against your c
 
 | File | What it shows |
 | --- | --- |
-| [`pii-redaction-audit.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/pii-redaction-audit.ts) | The canonical mcpose pattern: PII redaction composed with audit middleware over HTTP/SSE, with per-session identity resolution. Needs an upstream MCP server. |
 | [`governance-proxy.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/governance-proxy.ts) | Governance features: `hiddenTools`, `passThroughTools`, and `onTelemetry`. Self-contained, uses `createMockBackendClient`, so no upstream server is needed. |
 | [`oauth-upstream-client.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/oauth-upstream-client.ts) | Connecting to an OAuth-protected remote MCP server from Node: dynamic client registration, PKCE, browser authorization, and persisted tokens with automatic refresh. Needs an OAuth-capable upstream MCP server. |
+| [`pii-redaction-audit.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/pii-redaction-audit.ts) | A transformer composed with an observer: PII redaction inside audit middleware over HTTP/SSE, with per-session identity resolution. Needs an upstream MCP server. |
 
 ## Run them [#run]
 
@@ -23,8 +23,8 @@ From the repository root, install dependencies and run an example with `tsx`:
 # From the repository root:
 pnpm install
 pnpm --filter mcpose-examples governance-proxy        # governance (self-contained, no upstream needed)
-pnpm --filter mcpose-examples pii-redaction-audit     # PII redaction + audit (needs an upstream MCP server)
 pnpm --filter mcpose-examples oauth-upstream-client   # OAuth against a remote MCP server
+pnpm --filter mcpose-examples pii-redaction-audit     # PII redaction + audit (needs an upstream MCP server)
 ```
 
 ## What you supply [#what-you-supply]
@@ -36,16 +36,12 @@ The comments in each file walk through the setup step by step and mark the value
 
 ## Reference implementation [#reference]
 
-> **Reference implementation:** [`elastic-pii-proxy`](https://github.com/amir-gorji/elastic-pii-proxy) is a production example of this pattern: an Elasticsearch MCP proxy that uses mcpose with PII redaction and `@mcpose/audit` to serve financial data safely to LLM agents.
+> **Reference implementation:** [`elastic-pii-proxy`](https://github.com/amir-gorji/elastic-pii-proxy) is a production example of the redaction and audit pattern: an Elasticsearch MCP proxy that uses mcpose and `@mcpose/audit` to serve financial data to LLM agents.
+> It uses a small part of what mcpose covers.
 
 ## Next steps [#next]
 
 <LinkCards>
-  <LinkCard
-    href="/docs/v3/recipes/pii-redaction-audit/"
-    title="PII redaction + audit →"
-    body="Keep raw PII out of audit logs with middleware ordering."
-  />
   <LinkCard
     href="/docs/v3/recipes/list-tools-rewriting/"
     title="list_tools rewriting →"
@@ -55,5 +51,10 @@ The comments in each file walk through the setup step by step and mark the value
     href="/docs/v3/recipes/oauth-upstream/"
     title="OAuth upstream →"
     body="Proxy an upstream MCP server that requires OAuth."
+  />
+  <LinkCard
+    href="/docs/v3/recipes/pii-redaction-audit/"
+    title="PII redaction + audit →"
+    body="Keep raw PII out of audit logs with middleware ordering."
   />
 </LinkCards>

@@ -9,7 +9,7 @@ It is a transparent proxy: the client talks to mcpose exactly as it would talk t
 
 ## When to reach for it [#when]
 
-- Add cross-cutting behavior (logging, PII redaction, identity resolution, rate limiting) to an MCP server you don't own.
+- Add cross-cutting behavior (identity resolution, audit, rate limiting, logging, redaction) to an MCP server you don't own.
 - Hide or gate specific tools and resources per caller.
 - Resolve a caller **identity** once per session and stamp it on every request.
 - Lay the foundation for compliance-grade audit trails with [@mcpose/audit](/docs/v2/packages/audit/).

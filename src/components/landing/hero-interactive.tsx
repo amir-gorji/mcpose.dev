@@ -31,7 +31,7 @@ export default function HeroInteractive() {
       const approve = ease((distance - gates[0]) / 35);
       const adapt = ease((distance - gates[1]) / 45);
       const simplify = ease((distance - gates[3]) / 55);
-      const mask = ease((distance - gates[4]) / 45);
+      const seal = ease((distance - gates[4]) / 45);
       attr('token', 'transform', `translate(${point.x} ${point.y}) scale(0.9)`);
       attr('token', 'opacity', Math.min(clamp(distance / 20), clamp((length - distance) / 25)));
       attr('card', 'fill', response ? '#e4f5f1' : '#fff4dd');
@@ -44,8 +44,7 @@ export default function HeroInteractive() {
       attr('row2', 'y', response ? 6 * simplify : -10 * adapt);
       attr('row3', 'width', response ? 15 : 25 - 5 * adapt);
       attr('row3', 'opacity', response ? 1 - simplify : 1);
-      attr('row2', 'opacity', 1 - mask);
-      attr('mask', 'opacity', mask);
+      attr('seal', 'opacity', seal);
       const activity = Math.max(0, 1 - Math.abs(distance - gates[2]) / 40);
       attr('server', 'fill', `rgb(${41 + 30 * activity},${84 + 30 * activity},237)`);
     }
@@ -84,14 +83,14 @@ export default function HeroInteractive() {
 
   return (
     <div className={styles.motionArtwork}>
-      <svg ref={svgRef} viewBox="75 22 670 483" role="img" aria-label="A request transforms through mcpose layers, then returns as a refined response" width="100%" style={{ display: 'block' }}>
-        <desc>A request is approved and adapted. The MCP server responds, and middleware simplifies the response and masks a field before returning it.</desc>
-        <text x="480" y="46" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.5" fill="var(--color-muted)">YOUR MIDDLEWARE</text>
+      <svg ref={svgRef} viewBox="75 22 670 483" role="img" aria-label="A request is authorized and shaped by mcpose layers, then the response returns with an audit record" width="100%" style={{ display: 'block' }}>
+        <desc>A request is authorized and adapted. The upstream MCP server responds, middleware shapes the response, and the outer layer records the call in the audit trail.</desc>
+        <text x="480" y="46" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.5" fill="var(--color-muted)">MCPOSE PIPELINE</text>
         <g data-part="guides"><path data-part="route" fill="none" stroke="var(--color-border)" strokeWidth="1.5" strokeDasharray="3 7" d="M120 260H325Q345 260 345 240V165Q345 145 365 145H595Q615 145 615 165V220Q615 240 595 240H535Q525 240 515 248L492 267Q480 277 480 293V315Q480 335 500 335H515Q535 335 535 315V285Q535 265 555 265H595Q615 265 615 285V395Q615 415 595 415H200"/></g>
         <path fill="none" stroke="var(--color-accent)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" d="M300 220V140Q300 100 340 100H620Q660 100 660 140V420Q660 460 620 460H420"/>
         <path fill="none" stroke="var(--color-accent)" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" d="M540 190H420Q390 190 390 220V340Q390 370 420 370H540Q570 370 570 340V295"/>
-        <text x="490" y="88" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.2" fill="var(--color-muted)">FILTER</text>
-        <text x="462" y="224" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.2" fill="var(--color-muted)">TRANSFORM</text>
+        <text x="490" y="88" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.2" fill="var(--color-muted)">POLICY + AUDIT</text>
+        <text x="462" y="224" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.2" fill="var(--color-muted)">SHAPE</text>
         <text fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.5" fill="var(--color-muted)" x="113" y="218">REQUEST →</text>
         <text fontFamily="var(--font-mono)" fontSize="18" letterSpacing="1.5" fill="var(--color-muted)" x="160" y="465">← RESPONSE</text>
         <g data-part="token" transform="translate(120 260) scale(0.9)">
@@ -103,7 +102,7 @@ export default function HeroInteractive() {
         <rect data-part="row3" x="-13" y="10" width="25" height="4" rx="2"/>
         </g>
         <g data-part="approval" opacity="0"><circle cx="20" cy="-24" r="9" fill="#eff8ed" stroke="#34815d" strokeWidth="2"/><path d="m16 -24 3 3 5 -6" fill="none" stroke="#34815d" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></g>
-        <rect data-part="mask" x="-13" y="6" width="26" height="6" rx="2" fill="#215554" opacity="0"/>
+        <g data-part="seal" opacity="0"><circle cx="20" cy="24" r="10" fill="#e8edff" stroke="#2954ed" strokeWidth="2"/><path d="M18.5 24H21.5M18 20.5H17A3.5 3.5 0 0 0 17 27.5H18M22 20.5H23A3.5 3.5 0 0 1 23 27.5H22" fill="none" stroke="#2954ed" strokeWidth="1.75" strokeLinecap="round"/></g>
         </g>
         <rect data-part="server" x="442" y="244" width="76" height="72" rx="10" fill="#2954ed"/>
         <text fontFamily="var(--font-sans)" fontSize="14" fontWeight="600" fill="white" textAnchor="middle" x="480" y="276">MCP</text><text fontFamily="var(--font-sans)" fontSize="14" fontWeight="600" fill="white" textAnchor="middle" x="480" y="294">SERVER</text>

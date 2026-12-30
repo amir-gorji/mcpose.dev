@@ -1,9 +1,10 @@
 ---
 title: "Introduction"
-description: "What mcpose is and why it exists."
+description: "What mcpose is, who it is for, and what it can do."
 ---
 
-The audit and governance layer for MCP.
+mcpose is an audit, policy, and control plane for MCP.
+It is for teams that run agents against regulated systems, or against MCP servers they do not own, and that have to answer who made a call, whether it was allowed, and what happened.
 
 ## What mcpose is [#what]
 
@@ -13,26 +14,30 @@ The client sees a normal MCP server.
 The upstream sees a normal MCP client.
 Nothing about the upstream changes.
 
-## Origin [#origin]
+## Capability map [#problems]
 
-mcpose was extracted from [financial-elastic-mcp-server](https://github.com/amir-gorji/financial-elastic-mcp-server), an Elasticsearch MCP server built for financial institutions that needed PII redaction and audit logging on every tool call.
-Those cross-cutting concerns were originally hardcoded into a single server.
-mcpose lifts that pattern into a reusable, composable middleware layer that can wrap any upstream MCP server.
+Middleware is opt-in, so a proxy carries only the controls you configure.
 
-## Problems it solves [#problems]
+| Capability | What it does | Where it lives |
+| --- | --- | --- |
+| Identity | Resolves an `Identity` once per HTTP session through `resolveIdentity`, stamps it on every request, and reads the delegation chain that an agent presents. | [`mcpose`](/docs/v3/concepts/identity-and-sessions/) |
+| Authorization | Applies deny-by-default role rules, sensitivity tiers, and per-session call budgets to tool and prompt calls. | [`@mcpose/policy`](/docs/v3/packages/policy/) |
+| Consent | Asks your application whether consent exists and refuses the call on anything but `true`. | [`@mcpose/consent`](/docs/v3/packages/consent/) |
+| Shaping | Hides tools and resources, serves local tools, sanitizes catalog descriptions, strips `_meta`, and transforms results. | [`mcpose`](/docs/v3/packages/mcpose/) |
+| Data-leak prevention | Transforms a response before the client or the audit trail sees it. You supply the detection rules; the released packages have no built-in PII detector. | [Redaction example](/docs/v3/recipes/pii-redaction-audit/) |
+| Audit | Records tool and prompt calls, rejections included, as HMAC-chained events with a signed `ReplayManifest`, encrypted high-tier payloads, and optional per-subject cryptographic erasure. | [`@mcpose/audit`](/docs/v3/packages/audit/) |
+| Compliance checks | Asserts in CI that a recorded trail is internally consistent. | [`@mcpose/testing`](/docs/v3/packages/testing/) |
+| Telemetry | Turns proxy telemetry into OpenTelemetry spans. | [`@mcpose/otel`](/docs/v3/packages/otel/) |
+| Session resume | Restores HTTP sessions and SSE replay after a restart. | [`@mcpose/store-redis`](/docs/v3/packages/store-redis/), [`@mcpose/store-postgres`](/docs/v3/packages/store-postgres/) |
+| Mesh | Serves many named upstreams through one endpoint, one pipeline, and one audit trail. | [`mcpose`](/docs/v3/concepts/mesh/) |
 
-- **Composable middleware** with a predictable onion model: each layer runs before and after the inner pipeline.
-- **Hide or gate tools and resources** per caller, with a structured `RejectionReason` in every blocked call.
-- **Per-session identity resolution**: resolve a caller once, then stamp the `Identity` on every request in the session.
-- **Tamper-evident audit trails** (DORA Art. 17, SR 11-7) via `@mcpose/audit`: HMAC-chained events, a Merkle `ReplayManifest`, and AES-256-GCM for high-sensitivity tiers.
-- **HTTP/SSE transport** with mTLS, session limits, and SSE reconnect replay.
-- **Production-minded**: ships ESM with first-class TypeScript types and runs on Node.js 20+.
+Every rejected call carries a structured [`RejectionReason`](/docs/v3/concepts/rejection-reasons/).
 
 ## When to use mcpose [#when-to-use]
 
-- You operate MCP servers in a regulated environment (finance, healthcare) and need PII redaction, caller identity, and a tamper-evident audit trail on every tool call.
-- You want to add cross-cutting behavior (logging, redaction, rate limiting, governance) to an MCP server you do not control.
-- You need to hide or gate specific tools and resources per caller, or stamp a resolved identity onto every request.
+- You operate MCP servers in a regulated environment (finance, healthcare) and need identity, authorization, and a tamper-evident audit trail on tool calls, for example as evidence for DORA Article 17 or SR 11-7 review.
+- You need cross-cutting controls (authorization, consent, audit, logging, redaction) on an MCP server you do not own or cannot modify.
+- You run several upstreams and want one set of rules and one audit trail instead of one per server.
 
 ## When not to use mcpose [#when-not]
 
@@ -43,6 +48,13 @@ mcpose lifts that pattern into a reusable, composable middleware layer that can 
 
 Use local tools and named meshes to compose servers; apply policy and consent to tools and prompts; record verifiable audit evidence; and restore HTTP sessions with persistent adapters.
 See the [migration guide](/docs/v3/migration/from-v2/) for the complete release changes.
+
+## Origin [#origin]
+
+mcpose was extracted from [financial-elastic-mcp-server](https://github.com/amir-gorji/financial-elastic-mcp-server), an Elasticsearch MCP server built for financial institutions that needed redaction and audit logging on every tool call.
+Those concerns were originally hardcoded into a single server.
+mcpose lifted that pattern out so it can wrap any upstream, then grew into identity, policy, consent, verifiable audit, and mesh.
+Redaction is now one middleware among many.
 
 ## The ecosystem [#ecosystem]
 
@@ -61,9 +73,34 @@ Each package publishes independently and has its own README on npm.
     body="Tamper-evident HMAC audit chain and Merkle ReplayManifest."
   />
   <LinkCard
+    href="/docs/v3/packages/policy/"
+    title="@mcpose/policy →"
+    body="Deny-by-default role rules, sensitivity tiers, and call budgets."
+  />
+  <LinkCard
+    href="/docs/v3/packages/consent/"
+    title="@mcpose/consent →"
+    body="Fail-closed consent gate resolved by your application."
+  />
+  <LinkCard
     href="/docs/v3/packages/testing/"
     title="@mcpose/testing →"
     body="Runner-agnostic compliance assertions for the audit chain."
+  />
+  <LinkCard
+    href="/docs/v3/packages/otel/"
+    title="@mcpose/otel →"
+    body="OpenTelemetry spans from the proxy telemetry hook."
+  />
+  <LinkCard
+    href="/docs/v3/packages/store-redis/"
+    title="@mcpose/store-redis →"
+    body="Redis-backed session resume and SSE replay."
+  />
+  <LinkCard
+    href="/docs/v3/packages/store-postgres/"
+    title="@mcpose/store-postgres →"
+    body="Postgres-backed session resume and SSE replay."
   />
 </LinkCards>
 
