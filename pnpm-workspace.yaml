@@ -13,3 +13,4 @@ minimumReleaseAgeExclude:
   - '@mcpose/store-redis@0.1.0'
   - '@mcpose/testing@3.0.0'
   - mcpose@3.0.0
+  - '@mcpose/dlp@0.1.0'

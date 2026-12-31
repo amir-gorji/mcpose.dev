@@ -29,6 +29,11 @@ const PACKAGES: readonly PackageItem[] = [
     description: 'Fail-closed consent gate, resolved by your application.',
   },
   {
+    name: '@mcpose/dlp',
+    path: '/docs/v3/packages/dlp/',
+    description: 'Built-in PII and secret detection, result redaction, and an egress guard.',
+  },
+  {
     name: '@mcpose/testing',
     path: '/docs/v3/packages/testing/',
     description: 'Compliance assertions for CI.',
@@ -56,7 +61,7 @@ export default function PackagesTable() {
       <h2 className={styles.heading}>Add capabilities as you need them.</h2>
 
       <p className={styles.lede}>
-        Start with the proxy. Add audit, policy, consent, and CI assertions for governance, then telemetry and persistence for operations.
+        Start with the proxy. Add audit, policy, consent, data-leak prevention, and CI assertions for governance, then telemetry and persistence for operations.
       </p>
 
       {/* Desktop table */}

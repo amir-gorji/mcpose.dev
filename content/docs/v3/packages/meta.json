@@ -5,6 +5,7 @@
     "audit",
     "policy",
     "consent",
+    "dlp",
     "testing",
     "otel",
     "store-redis",

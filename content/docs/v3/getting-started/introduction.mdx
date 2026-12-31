@@ -24,7 +24,7 @@ Middleware is opt-in, so a proxy carries only the controls you configure.
 | Authorization | Applies deny-by-default role rules, sensitivity tiers, and per-session call budgets to tool and prompt calls. | [`@mcpose/policy`](/docs/v3/packages/policy/) |
 | Consent | Asks your application whether consent exists and refuses the call on anything but `true`. | [`@mcpose/consent`](/docs/v3/packages/consent/) |
 | Shaping | Hides tools and resources, serves local tools, sanitizes catalog descriptions, strips `_meta`, and transforms results. | [`mcpose`](/docs/v3/packages/mcpose/) |
-| Data-leak prevention | Transforms a response before the client or the audit trail sees it. You supply the detection rules; the released packages have no built-in PII detector. | [Redaction example](/docs/v3/recipes/pii-redaction-audit/) |
+| Data-leak prevention | Detects personal data and secrets with built-in detectors, redacts tool results before the client or the audit trail sees them, and refuses a tool call to a destination that is not on your trusted list. | [`@mcpose/dlp`](/docs/v3/packages/dlp/) |
 | Audit | Records tool and prompt calls, rejections included, as HMAC-chained events with a signed `ReplayManifest`, encrypted high-tier payloads, and optional per-subject cryptographic erasure. | [`@mcpose/audit`](/docs/v3/packages/audit/) |
 | Compliance checks | Asserts in CI that a recorded trail is internally consistent. | [`@mcpose/testing`](/docs/v3/packages/testing/) |
 | Telemetry | Turns proxy telemetry into OpenTelemetry spans. | [`@mcpose/otel`](/docs/v3/packages/otel/) |
@@ -81,6 +81,11 @@ Each package publishes independently and has its own README on npm.
     href="/docs/v3/packages/consent/"
     title="@mcpose/consent →"
     body="Fail-closed consent gate resolved by your application."
+  />
+  <LinkCard
+    href="/docs/v3/packages/dlp/"
+    title="@mcpose/dlp →"
+    body="Built-in PII and secret detection, result redaction, and an egress guard."
   />
   <LinkCard
     href="/docs/v3/packages/testing/"

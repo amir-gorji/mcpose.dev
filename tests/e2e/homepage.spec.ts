@@ -57,6 +57,7 @@ test.describe('Homepage', () => {
       '@mcpose/audit',
       '@mcpose/policy',
       '@mcpose/consent',
+      '@mcpose/dlp',
       '@mcpose/testing',
       '@mcpose/otel',
       '@mcpose/store-redis',
