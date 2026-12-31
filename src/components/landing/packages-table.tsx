@@ -11,42 +11,47 @@ const PACKAGES: readonly PackageItem[] = [
   {
     name: 'mcpose',
     path: '/docs/v3/packages/mcpose/',
-    description: 'Proxy, transport, middleware.',
-  },
-  {
-    name: '@mcpose/otel',
-    path: '/docs/v3/packages/otel/',
-    description: 'Connect telemetry to OpenTelemetry.',
-  },
-  {
-    name: '@mcpose/store-redis',
-    path: '/docs/v3/packages/store-redis/',
-    description: 'Persistent SSE events.',
-  },
-  {
-    name: '@mcpose/store-postgres',
-    path: '/docs/v3/packages/store-postgres/',
-    description: 'Persistent SSE events.',
-  },
-  {
-    name: '@mcpose/policy',
-    path: '/docs/v3/packages/policy/',
-    description: 'Role rules and per-session call budgets.',
-  },
-  {
-    name: '@mcpose/consent',
-    path: '/docs/v3/packages/consent/',
-    description: 'Consent resolved by the application.',
+    description: 'Proxy core: pipeline, transports, identity, and mesh.',
   },
   {
     name: '@mcpose/audit',
     path: '/docs/v3/packages/audit/',
-    description: 'Chained events and signed session manifests.',
+    description: 'Tamper-evident event chain and signed replay manifests.',
+  },
+  {
+    name: '@mcpose/policy',
+    path: '/docs/v3/packages/policy/',
+    description: 'Deny-by-default role rules, sensitivity tiers, and call budgets.',
+  },
+  {
+    name: '@mcpose/consent',
+    path: '/docs/v3/packages/consent/',
+    description: 'Fail-closed consent gate, resolved by your application.',
+  },
+  {
+    name: '@mcpose/dlp',
+    path: '/docs/v3/packages/dlp/',
+    description: 'Built-in PII and secret detection, result redaction, and an egress guard.',
   },
   {
     name: '@mcpose/testing',
     path: '/docs/v3/packages/testing/',
-    description: 'Audit consistency assertions.',
+    description: 'Compliance assertions for CI.',
+  },
+  {
+    name: '@mcpose/otel',
+    path: '/docs/v3/packages/otel/',
+    description: 'OpenTelemetry spans from proxy telemetry.',
+  },
+  {
+    name: '@mcpose/store-redis',
+    path: '/docs/v3/packages/store-redis/',
+    description: 'Session resume and SSE replay on Redis.',
+  },
+  {
+    name: '@mcpose/store-postgres',
+    path: '/docs/v3/packages/store-postgres/',
+    description: 'Session resume and SSE replay on Postgres.',
   },
 ] as const;
 
@@ -56,7 +61,7 @@ export default function PackagesTable() {
       <h2 className={styles.heading}>Add capabilities as you need them.</h2>
 
       <p className={styles.lede}>
-        Telemetry and persistence for operations. Optional policy, consent, redaction, and audit for sensitive workflows.
+        Start with the proxy. Add audit, policy, consent, data-leak prevention, and CI assertions for governance, then telemetry and persistence for operations.
       </p>
 
       {/* Desktop table */}

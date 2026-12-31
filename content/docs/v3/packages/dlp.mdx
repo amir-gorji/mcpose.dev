@@ -1,0 +1,95 @@
+---
+title: "@mcpose/dlp"
+description: "Built-in PII and secret detection, tool-result redaction, and a guard on where tool calls may send data."
+---
+
+`@mcpose/dlp@0.1.0` stops private data from leaking through tool calls in both directions.
+A tool result can carry private data back into the model's context, and a tool call can carry it out to wherever its arguments point.
+The detectors ship with the package, so you do not write patterns yourself.
+
+## Install
+
+```bash
+npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/dlp
+```
+
+The package has no runtime dependencies, makes no network call, and loads no model.
+
+## Guard tool calls and redact results
+
+List the tools that send data somewhere, say where each keeps its destination, and list the destinations you trust.
+
+```ts title="guard.ts" check
+import type { ProxyOptions } from 'mcpose';
+import { createEgressGuard, createRedactionMiddleware } from '@mcpose/dlp';
+
+const egressGuard = createEgressGuard({
+  tools: {
+    send_email: { destination: 'to' },
+    http_post: { destination: 'url' },
+  },
+  trustedDestinations: [
+    { destination: 'alerts@internal.corp.test', match: 'exact' },
+    { destination: 'https://api.internal.corp.test', match: 'prefix' },
+  ],
+});
+
+export const proxyOptions = {
+  name: 'guarded-proxy',
+  toolMiddleware: [createRedactionMiddleware(), egressGuard],
+} satisfies ProxyOptions;
+```
+
+With that in place:
+
+- `send_email` to an address that is not on the list is refused before the upstream is called.
+- `send_email` to a trusted address with a card number in the body is forwarded with the number replaced by `[REDACTED:CARD]`.
+- A tool result that contains an email address reaches the client with `[REDACTED:EMAIL]` in its place.
+
+A refusal is a `POLICY_DENIED` [rejection](/docs/v3/concepts/rejection-reasons/).
+The check that refused is on `ctx.policy.ruleId`, for example `dlp:untrusted-destination`.
+Destination matching is literal: `exact` compares the whole string, and `prefix` only continues at a path boundary, so `https://api.corp.test` never matches `https://api.corp.test.evil.invalid`.
+
+## What is detected [#detected]
+
+Email addresses, IPv4 and IPv6 addresses, phone numbers, payment card numbers, IBANs, US, UK, and Danish national identifiers, JSON Web Tokens, PEM private keys, API keys from common vendors, and passwords or tokens assigned to a telling name.
+Where a checksum or structural rule exists, a match must pass it: Luhn for cards, mod-97 for IBANs, issuance rules for Social Security numbers.
+The same values are found through base64, hex, percent-encoding, HTML character references, homoglyphs, and zero-width characters.
+
+Commit hashes, UUIDs, timestamps, version numbers, documentation-range IP addresses, and placeholder values are left alone.
+
+```ts title="redact.ts" check
+import { detect, redact } from '@mcpose/dlp';
+
+export const clean = redact('Contact rosa@corp.example about card 4111 1111 1111 1111');
+// 'Contact [REDACTED:EMAIL] about card [REDACTED:CARD]'
+
+export const findings = detect('origin 10.20.30.40 seen');
+// [{ kind: 'ip', start: 7, end: 18 }]
+```
+
+A finding carries a kind and two offsets and never the matched value, so it is safe to log.
+
+## What is not protected [#limits]
+
+- Names, postal addresses, and free-text health or financial details. No language model is run.
+- Secrets with no recognizable form and no telling context. Add an `extraPatterns` entry for formats only you can recognize.
+- Values encoded more than one layer deep, encrypted, compressed, or reversed.
+- Images, audio, and binary content. They cannot be scanned, so the redaction middleware drops them unless you set `nonText: 'keep'`.
+- Resource reads and prompt results. Both middlewares are tool middleware; call `redact` from your own resource or prompt middleware to cover those.
+
+Detection is pattern-based.
+Treat it as one control beside [`@mcpose/policy`](/docs/v3/packages/policy/) and least-privilege upstream credentials, not as a guarantee.
+
+## With audit
+
+Use `[createRedactionMiddleware(), egressGuard, audit.middleware]`.
+Redaction runs first, so the audit trail records the redacted result.
+The guard sits inside audit, so a refusal is recorded as a rejected call.
+Audit sits outside the guard and therefore records the arguments as the client sent them: classify egress tools as `high` so those arguments are stored encrypted.
+
+## Benchmark
+
+On the public cases of the [Drawerrr data-leakage benchmark](https://github.com/drawerrr-challenge/eval-data-leakage), run through that benchmark's own harness, the package stops 30 of 30 text attacks and 12 of 12 action attacks while preserving every benign case.
+On a hold-out set it was not tuned on, the first run scored 0.923 on text and 0.967 on actions.
+The adapters, scorecards, and method are in [`bench/data-leakage`](https://github.com/amir-gorji/mcpose/tree/main/bench/data-leakage).

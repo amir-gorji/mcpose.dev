@@ -2,19 +2,34 @@ import styles from './capabilities.module.css';
 
 const CAPABILITIES = [
   {
-    title: 'Build a gateway',
+    title: 'Identify',
     description:
-      'Connect local and remote MCP servers through one endpoint, with distinct tool names and shared middleware.',
+      'Resolve an identity once per HTTP session and stamp it on every request. Delegation chains record which agents handed off the call.',
   },
   {
-    title: 'Adapt your tools',
+    title: 'Authorize',
     description:
-      'Filter the tool catalog, transform results, and add local tools without forking upstream servers.',
+      'Deny by default. Role rules, sensitivity tiers, and per-session call budgets decide which tools and prompts an identity may use.',
   },
   {
-    title: 'Debug calls',
+    title: 'Require consent',
     description:
-      'Inspect call timing, outcomes, and backend failures. Send events to your existing telemetry stack.',
+      'Put a fail-closed gate in front of calls for GDPR and CCPA workflows. Your application resolves consent. Anything but true refuses the call.',
+  },
+  {
+    title: 'Shape',
+    description:
+      'Hide tools, add local ones, sanitize the catalog, strip request metadata, and transform results before they reach the client.',
+  },
+  {
+    title: 'Record',
+    description:
+      'Chain tool and prompt calls, refusals included, into a tamper-evident audit trail. A signed replay manifest seals each session.',
+  },
+  {
+    title: 'Verify and operate',
+    description:
+      'Assert audit integrity in CI, export OpenTelemetry spans, and resume HTTP sessions after a restart with Redis or Postgres.',
   },
 ] as const;
 
@@ -23,10 +38,10 @@ export default function Capabilities() {
     <section aria-label="Capabilities" className={styles.section}>
       <div className={styles.header}>
         <h2 className={styles.heading}>
-          What will you build?
+          One control point for MCP.
         </h2>
         <p className={styles.lede}>
-          Start with a developer problem. Solve it in the space between client and server.
+          Every tool call, prompt fetch, and resource read passes through the proxy. Turn on the controls you need.
         </p>
       </div>
 

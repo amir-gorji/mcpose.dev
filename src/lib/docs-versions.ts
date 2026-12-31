@@ -24,6 +24,7 @@ export const DOCS_VERSIONS: Record<DocsVersionId, VersionInfo> = {
       mcpose: PUBLISHED_V3.core,
       '@mcpose/policy': PUBLISHED_V3.policy,
       '@mcpose/consent': PUBLISHED_V3.consent,
+      '@mcpose/dlp': PUBLISHED_V3.dlp,
       '@mcpose/audit': PUBLISHED_V3.audit,
       '@mcpose/testing': PUBLISHED_V3.testing,
       '@mcpose/otel': PUBLISHED_V3.otel,
@@ -82,6 +83,15 @@ export const UNAVAILABLE_TOPICS_V2: Record<string, UnavailableTopicInfo> = {
       'The @mcpose/consent package for fail-closed GDPR/CCPA host-resolved consent was introduced in v3.',
     v3Url: '/docs/v3/packages/consent/',
     fallbackUrl: '/docs/v2/packages/mcpose/',
+  },
+  'packages-dlp': {
+    topicId: 'packages-dlp',
+    title: '@mcpose/dlp',
+    message: 'This topic starts in v3',
+    description:
+      'The @mcpose/dlp package for built-in PII and secret detection, result redaction, and the egress guard was introduced in v3. In v2, redaction is a response transform you write yourself.',
+    v3Url: '/docs/v3/packages/dlp/',
+    fallbackUrl: '/docs/v2/recipes/pii-redaction-audit/',
   },
   'packages-otel': {
     topicId: 'packages-otel',
@@ -148,6 +158,7 @@ const SLUG_TO_TOPIC: Record<string, string> = {
   'packages/testing': 'packages-testing',
   'packages/policy': 'packages-policy',
   'packages/consent': 'packages-consent',
+  'packages/dlp': 'packages-dlp',
   'packages/otel': 'packages-otel',
   'packages/store-redis': 'packages-store-redis',
   'packages/store-postgres': 'packages-store-postgres',

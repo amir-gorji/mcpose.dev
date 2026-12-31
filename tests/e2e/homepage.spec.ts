@@ -5,17 +5,17 @@ test.describe('Homepage', () => {
     await page.goto('/');
 
     // Check title and meta
-    await expect(page).toHaveTitle('mcpose | The programmable MCP proxy');
+    await expect(page).toHaveTitle('mcpose | Audit, policy, and control plane for MCP');
 
     // Eyebrow and headline
-    await expect(page.locator('text=The programmable MCP proxy').first()).toBeVisible();
-    await expect(page.locator('h1')).toContainText('Make MCP');
-    await expect(page.locator('h1')).toContainText('work your way.');
+    await expect(page.locator('text=Audit, policy, and control plane for MCP').first()).toBeVisible();
+    await expect(page.locator('h1')).toContainText('Control MCP calls.');
+    await expect(page.locator('h1')).toContainText('Prove what happened.');
 
     // Lead text
     await expect(
       page.locator(
-        'text=Build an MCP gateway. Shape tools and results. See what happens on every call. A TypeScript proxy library you run and extend.',
+        'text=It identifies who is calling, decides what they may do, and records the call in a tamper-evident audit trail.',
       ),
     ).toBeVisible();
 
@@ -29,7 +29,7 @@ test.describe('Homepage', () => {
     await expect(getStartedLink).toHaveAttribute('href', '/docs/v3/getting-started/quick-start/');
 
     // Secondary action
-    const exploreLink = page.locator('a.btn-secondary:has-text("Explore middleware")');
+    const exploreLink = page.locator('a.btn-secondary:has-text("Follow a call")');
     await expect(exploreLink).toBeVisible();
     await expect(exploreLink).toHaveAttribute('href', '#explore');
   });
@@ -38,26 +38,30 @@ test.describe('Homepage', () => {
     await page.goto('/');
 
     await expect(page.locator('main section > h2, main section > div > h2, main section > div > div > h2')).toHaveText([
-      'What will you build?',
-      'Your gateway. Your middleware.',
-      'Make existing tools fit your app.',
+      'One control point for MCP.',
+      'Many upstreams. One audit trail.',
+      'Follow a call through the proxy.',
       'Add capabilities as you need them.',
-      'The next layer is yours.',
+      'Start with one upstream.',
     ]);
     await expect(page.locator('section[aria-label="Capabilities"] h3')).toHaveText([
-      'Build a gateway',
-      'Adapt your tools',
-      'Debug calls',
+      'Identify',
+      'Authorize',
+      'Require consent',
+      'Shape',
+      'Record',
+      'Verify and operate',
     ]);
     await expect(page.locator('section[aria-label="Packages"] a:visible')).toHaveText([
       'mcpose',
+      '@mcpose/audit',
+      '@mcpose/policy',
+      '@mcpose/consent',
+      '@mcpose/dlp',
+      '@mcpose/testing',
       '@mcpose/otel',
       '@mcpose/store-redis',
       '@mcpose/store-postgres',
-      '@mcpose/policy',
-      '@mcpose/consent',
-      '@mcpose/audit',
-      '@mcpose/testing',
     ]);
   });
 

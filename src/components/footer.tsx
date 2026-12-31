@@ -11,7 +11,7 @@ export default function Footer() {
         <div className={styles.brandGroup}>
           <Logo size="footer" />
           <span className={styles.wordmark}>mcpose</span>
-          <span className={styles.tagline}>· Open source. Yours to compose.</span>
+          <span className={styles.tagline}>· Open source audit, policy, and control for MCP.</span>
         </div>
         <div className={styles.links}>
           <Link href="/docs/v3/" className={styles.link}>

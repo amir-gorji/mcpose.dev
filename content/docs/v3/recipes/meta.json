@@ -1,9 +1,9 @@
 {
   "title": "Recipes",
   "pages": [
-    "transform-responses",
-    "pii-redaction-audit",
     "list-tools-rewriting",
-    "oauth-upstream"
+    "oauth-upstream",
+    "transform-responses",
+    "pii-redaction-audit"
   ]
 }

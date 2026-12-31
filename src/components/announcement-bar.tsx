@@ -6,7 +6,7 @@ export default function AnnouncementBar() {
     <div className={styles.bar}>
       <span className={styles.kicker}>Meet mcpose v3</span>
       <span className={styles.textDesktop}>
-        More ways to compose. One familiar MCP endpoint.
+        Policy, consent, and many upstreams behind one endpoint.
       </span>
       <span className={styles.textMobile}>
         mcpose v3 is here.

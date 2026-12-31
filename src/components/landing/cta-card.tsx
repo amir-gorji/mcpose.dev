@@ -5,9 +5,9 @@ export default function CtaCard() {
   return (
     <section aria-label="Get started" className={styles.section}>
       <div className={styles.card}>
-        <h2 className={styles.heading}>The next layer is yours.</h2>
+        <h2 className={styles.heading}>Start with one upstream.</h2>
         <p className={styles.lede}>
-          Your first gateway, tool adapter, or debugging layer starts with one proxy.
+          Put a proxy in front of it, then add identity, policy, and audit where you need them.
         </p>
         <div className={styles.action}>
           <Link

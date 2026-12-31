@@ -13,7 +13,7 @@ interface ExplorerClientProps {
 type RunState = 'idle' | 'running' | 'complete';
 
 export default function ExplorerClient({ highlightedSnippets }: ExplorerClientProps) {
-  const [selectedId, setSelectedId] = useState<PresetId>('transform');
+  const [selectedId, setSelectedId] = useState<PresetId>('policy');
   const [runState, setRunState] = useState<RunState>('idle');
   const [stage, setStage] = useState<number>(0);
   const [tryHiddenCall, setTryHiddenCall] = useState<boolean>(false);
@@ -22,13 +22,16 @@ export default function ExplorerClient({ highlightedSnippets }: ExplorerClientPr
   const timersRef = useRef<number[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Record<PresetId, HTMLButtonElement | null>>({
-    transform: null,
+    policy: null,
+    audit: null,
     filter: null,
     mesh: null,
-    audit: null,
+    transform: null,
   });
 
   const activePreset = PRESETS.find((p) => p.id === selectedId) ?? PRESETS[0];
+  // Rejected calls stop at mcpose, so the trace never reaches the upstream.
+  const isRejected = selectedId === 'policy' || (selectedId === 'filter' && tryHiddenCall);
 
   const clearAllTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -74,7 +77,7 @@ export default function ExplorerClient({ highlightedSnippets }: ExplorerClientPr
     setRunState('running');
     setStatusMessage(`Running ${activePreset.label} example`);
 
-    if (selectedId === 'filter' && tryHiddenCall) {
+    if (isRejected) {
       // 540ms total rejection trace
       // 0-180ms: Client -> mcpose
       setStage(0);
@@ -102,7 +105,7 @@ export default function ExplorerClient({ highlightedSnippets }: ExplorerClientPr
     }, 1200);
 
     timersRef.current.push(t1, t2, t3, t4, t5, t6, t7);
-  }, [activePreset.label, clearAllTimers, runState, selectedId, tryHiddenCall]);
+  }, [activePreset.label, clearAllTimers, isRejected, runState]);
 
   const runStateRef = useRef(runState);
   useEffect(() => {
@@ -190,22 +193,21 @@ export default function ExplorerClient({ highlightedSnippets }: ExplorerClientPr
 
   // Calculate node active highlights based on stage and runState
   const isRunning = runState === 'running';
-  const isFilterHidden = selectedId === 'filter' && tryHiddenCall;
 
-  const clientActive = isRunning && (stage === 0 || (isFilterHidden ? stage === 2 : stage === 5));
+  const clientActive = isRunning && (stage === 0 || (isRejected ? stage === 2 : stage === 5));
   const mcposeActive =
     isRunning &&
-    (isFilterHidden
+    (isRejected
       ? stage === 1
       : stage === 0 || stage === 1 || stage === 3 || stage === 4 || stage === 5);
-  const mcposeBlocked = isRunning && isFilterHidden && stage === 1;
-  const upstreamActive = isRunning && !isFilterHidden && (stage === 1 || stage === 2 || stage === 3);
+  const mcposeBlocked = isRunning && isRejected && stage === 1;
+  const upstreamActive = isRunning && !isRejected && (stage === 1 || stage === 2 || stage === 3);
 
   // Trace marker positions (percentage along path)
   let markerLeft = '0%';
   let showMarker = isRunning;
   if (isRunning) {
-    if (isFilterHidden) {
+    if (isRejected) {
       if (stage === 0) markerLeft = '25%'; // Client -> mcpose
       else if (stage === 1) markerLeft = '50%'; // at mcpose
       else if (stage === 2) markerLeft = '25%'; // mcpose -> Client
@@ -240,8 +242,8 @@ export default function ExplorerClient({ highlightedSnippets }: ExplorerClientPr
       className={styles.section}
     >
       <div className={styles.header}>
-        <h2 className={styles.heading}>Make existing tools fit your app.</h2>
-        <p className={styles.lede}>Transform results, filter discovery, or add audit. The same composable middleware.</p>
+        <h2 className={styles.heading}>Follow a call through the proxy.</h2>
+        <p className={styles.lede}>Refuse it, record it, route it, or reshape it. The same pipeline handles each.</p>
       </div>
 
       {/* Manual activation tabs */}
@@ -318,8 +320,10 @@ export default function ExplorerClient({ highlightedSnippets }: ExplorerClientPr
               >
                 <strong>mcpose</strong>
                 <span className={styles.nodeSubtext}>
-                  {selectedId === 'audit'
-                    ? 'redact → audit'
+                  {selectedId === 'policy'
+                    ? 'Policy gate'
+                    : selectedId === 'audit'
+                    ? 'Audit observer'
                     : 'Middleware proxy'}
                 </span>
               </div>

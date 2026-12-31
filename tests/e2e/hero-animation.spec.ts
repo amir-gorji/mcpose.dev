@@ -4,7 +4,7 @@ test('hero animates on desktop and mobile, pauses, and resumes', async ({ page }
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  const artwork = page.getByRole('img', { name: 'A request transforms through mcpose layers, then returns as a refined response' });
+  const artwork = page.getByRole('img', { name: 'A request is authorized and shaped by mcpose layers, then the response returns with an audit record' });
   await artwork.scrollIntoViewIfNeeded();
   await expect(artwork).toBeVisible();
   const token = artwork.locator('[data-part="token"]');
@@ -29,7 +29,7 @@ test('hero animates on desktop and mobile, pauses, and resumes', async ({ page }
 test('hero respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const artwork = page.getByRole('img', { name: 'A request transforms through mcpose layers, then returns as a refined response' });
+  const artwork = page.getByRole('img', { name: 'A request is authorized and shaped by mcpose layers, then the response returns with an audit record' });
   await artwork.scrollIntoViewIfNeeded();
   const token = artwork.locator('[data-part="token"]');
   const initial = await token.getAttribute('transform');
@@ -64,9 +64,9 @@ test('pause does not rebuild SVG geometry', async ({ page }) => {
   expect(measured.calls, 'pause must not rescan the route').toBeLessThanOrEqual(2);
 });
 
-test('message is approved, adapted, simplified, and masked through a full loop', async ({ page }) => {
+test('message is approved, adapted, simplified, and recorded through a full loop', async ({ page }) => {
   await page.goto('/');
-  const artwork = page.getByRole('img', { name: 'A request transforms through mcpose layers, then returns as a refined response' });
+  const artwork = page.getByRole('img', { name: 'A request is authorized and shaped by mcpose layers, then the response returns with an audit record' });
   await artwork.scrollIntoViewIfNeeded();
   await page.clock.install();
   const observed = new Set<string>();
@@ -78,11 +78,11 @@ test('message is approved, adapted, simplified, and masked through a full loop',
         approved: attribute('approval', 'opacity') === '1',
         adapted: attribute('row1', 'width') === '14',
         simplified: attribute('row3', 'opacity') === '0',
-        masked: attribute('mask', 'opacity') === '1',
+        recorded: attribute('seal', 'opacity') === '1',
       };
     });
     for (const [name, active] of Object.entries(state)) if (active) observed.add(name);
   }
-  expect([...observed].sort()).toEqual(['adapted', 'approved', 'masked', 'simplified']);
+  expect([...observed].sort()).toEqual(['adapted', 'approved', 'recorded', 'simplified']);
   await expect(artwork.locator('[data-part="token"]')).toHaveAttribute('transform', /scale\(0\.9\)/);
 });

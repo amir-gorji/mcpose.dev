@@ -46,7 +46,7 @@ const OpengraphImage = () =>
         <div
           style={{
             marginTop: 36,
-            fontSize: 60,
+            fontSize: 56,
             fontWeight: 600,
             fontFamily: 'sans-serif',
             color: colorInk,
@@ -54,7 +54,7 @@ const OpengraphImage = () =>
             display: 'flex',
           }}
         >
-          Make MCP work your way.
+          Audit, policy, and control for MCP.
         </div>
 
         <div

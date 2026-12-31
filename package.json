@@ -31,6 +31,7 @@
     "@axe-core/playwright": "^4.10.1",
     "@mcpose/audit": "3.0.0",
     "@mcpose/consent": "1.0.0",
+    "@mcpose/dlp": "0.1.0",
     "@mcpose/otel": "0.1.0",
     "@mcpose/policy": "1.0.0",
     "@mcpose/store-postgres": "0.1.0",

@@ -8,7 +8,7 @@ Every option below is a real thing teams ship. Each row says when to pick it.
 
 ## Write it into the MCP server you already own [#hardcode]
 
-Put the redaction, the logging, and the auth check directly in your tool handlers.
+Put the auth check, the logging, and any response shaping directly in your tool handlers.
 
 **Pick this when** you control the server, you have one of them, and the concerns are not going to be reused anywhere else.
 It is the fastest path to working code, it adds no hop, no process, and no dependency, and it is exactly how mcpose started life: the pattern was extracted from a financial Elasticsearch MCP server where it had been hardcoded first.

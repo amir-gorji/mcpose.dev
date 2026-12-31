@@ -3,7 +3,8 @@ title: "Middleware model"
 description: "The onion, ordering conventions, compose(), and markPassThroughObserver()."
 ---
 
-Middleware is how mcpose applies cross-cutting behavior such as PII redaction and audit logging to every supported tool and resource call.
+Middleware is how mcpose applies authorization, consent checks, response transforms, and audit to the calls that pass through it.
+Each control is one function in the same pipeline.
 It follows the **onion model**: outer layers run code before *and* after inner layers.
 
 ## The onion [#the-onion]
@@ -50,7 +51,7 @@ The middleware arrays in `ProxyOptions` are in **response-processing order**: th
 
 ## Execution trace [#execution-trace]
 
-The dominant use case places PII redaction ahead of audit:
+Take one transformer and one observer, here a redactor and audit:
 
 ```ts title="order.ts"
 toolMiddleware: [piiMW, auditMW]
@@ -68,6 +69,7 @@ The array position of `piiMW` before `auditMW` means the PII layer redacts the r
 
 ## Why this order [#why-this-order]
 
+Gates such as policy and consent follow the same rule: `[policyMW, piiMW, auditMW]` keeps audit outermost, so it records refusals too.
 `[piiMW, auditMW]` reads as "PII runs before audit", meaning audit sees the redacted response.
 That intent maps naturally to array position.
 `compose([outerMW, innerMW])` uses the **opposite** outermost-first convention: its first argument is the outermost layer.

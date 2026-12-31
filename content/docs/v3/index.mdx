@@ -1,10 +1,11 @@
 ---
 title: "Documentation"
-description: "Guides, concepts, and package reference for mcpose — the drop-in audit and governance proxy for MCP."
+description: "Guides, concepts, and package reference for mcpose, the audit, policy, and control plane for MCP."
 ---
 
-mcpose sits between any LLM client and any MCP server, routing calls through composable middleware without changing the upstream.
-Transform results, shape tool access, connect named servers, and add audit when you need it.
+mcpose is an audit, policy, and control plane for MCP.
+It is a proxy between a client and one or more upstreams, and neither side has to change.
+Tool calls, prompt fetches, and resource reads pass through it, so one place can resolve identity, authorize a call, check consent, shape the catalog and the results, and record tool and prompt calls in a tamper-evident audit trail.
 These docs cover the core workflow, the concepts behind the proxy, and the reference for every published package.
 
 ## Start here [#start-here]
@@ -13,12 +14,12 @@ These docs cover the core workflow, the concepts behind the proxy, and the refer
   <LinkCard
     href="/docs/v3/getting-started/quick-start/"
     title="Quick Start →"
-    body="Wrap an upstream MCP server with a logging middleware and serve it over stdio — ten lines of glue."
+    body="Wrap an upstream MCP server with a logging middleware and serve it over stdio."
   />
   <LinkCard
     href="/docs/v3/getting-started/introduction/"
     title="Introduction →"
-    body="What mcpose is and why it exists."
+    body="What mcpose is, who it is for, and a map of its capabilities."
   />
 </LinkCards>
 
@@ -28,17 +29,17 @@ These docs cover the core workflow, the concepts behind the proxy, and the refer
   <LinkCard
     href="/docs/v3/concepts/proxy-model/"
     title="Concepts →"
-    body="The proxy model, the middleware onion, identity and sessions, and rejection reasons."
+    body="The proxy model, the middleware onion, identity and sessions, rejection reasons, and mesh."
   />
   <LinkCard
     href="/docs/v3/packages/mcpose/"
     title="Packages →"
-    body="Reference for all eight released packages, from core to policy and persistent sessions."
+    body="Reference for all nine released packages: core, audit, policy, consent, data-leak prevention, testing, telemetry, and session stores."
   />
   <LinkCard
-    href="/docs/v3/recipes/pii-redaction-audit/"
+    href="/docs/v3/recipes/list-tools-rewriting/"
     title="Recipes →"
-    body="PII redaction with audit, list-tools rewriting, and OAuth against an upstream server."
+    body="Catalog rewriting, OAuth against an upstream, response transforms, and a redaction example."
   />
   <LinkCard
     href="/docs/v3/project/roadmap/"

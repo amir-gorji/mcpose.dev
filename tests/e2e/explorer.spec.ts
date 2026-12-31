@@ -5,16 +5,16 @@ test.describe('Request Explorer (D03)', () => {
     await page.goto('/');
   });
 
-  test('default preset is Transform with complete static content', async ({ page }) => {
+  test('default preset is Authorize with complete static content', async ({ page }) => {
     const explorer = page.locator('#explore');
     await expect(explorer).toBeVisible();
 
-    const transformTab = explorer.locator('#tab-transform');
-    await expect(transformTab).toHaveAttribute('aria-selected', 'true');
+    const policyTab = explorer.locator('#tab-policy');
+    await expect(policyTab).toHaveAttribute('aria-selected', 'true');
 
-    await expect(explorer.locator('h3')).toHaveText('Transform a response');
-    await expect(explorer.locator('text=The deployment guide is ready.').first()).toBeVisible();
-    await expect(explorer.locator('div[class*="resultItem"]:has-text("Source: internal docs")').first()).toBeVisible();
+    await expect(explorer.locator('h3')).toHaveText('Authorize by role');
+    await expect(explorer.locator('text=Policy decision: deny').first()).toBeVisible();
+    await expect(explorer.locator('div[class*="resultItem"]:has-text("POLICY_DENIED · upstream not called")').first()).toBeVisible();
 
     const runBtn = explorer.locator('button:has-text("Run example")');
     await expect(runBtn).toBeVisible();
@@ -22,7 +22,7 @@ test.describe('Request Explorer (D03)', () => {
 
   test('manual tab switching and keyboard navigation works', async ({ page }) => {
     const explorer = page.locator('#explore');
-    const transformTab = explorer.locator('#tab-transform');
+    const policyTab = explorer.locator('#tab-policy');
     const filterTab = explorer.locator('#tab-filter');
     const meshTab = explorer.locator('#tab-mesh');
     const auditTab = explorer.locator('#tab-audit');
@@ -30,7 +30,7 @@ test.describe('Request Explorer (D03)', () => {
     // Click filter tab
     await filterTab.click();
     await expect(filterTab).toHaveAttribute('aria-selected', 'true');
-    await expect(transformTab).toHaveAttribute('aria-selected', 'false');
+    await expect(policyTab).toHaveAttribute('aria-selected', 'false');
     await expect(explorer.locator('h3')).toHaveText('Shape the tool catalog');
 
     // Try hidden call secondary button in filter preset
@@ -51,10 +51,10 @@ test.describe('Request Explorer (D03)', () => {
     await expect(explorer.locator('text=Audit event recorded')).toBeVisible();
 
     // Keyboard navigation: focus tab, ArrowRight, Enter
-    await transformTab.focus();
+    await policyTab.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
-    await expect(filterTab).toHaveAttribute('aria-selected', 'true');
+    await expect(auditTab).toHaveAttribute('aria-selected', 'true');
   });
 
   test('run and replay trace finishes and updates status', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('Request Explorer (D03)', () => {
   });
 
   test('mesh section button selects mesh preset and scrolls to explore', async ({ page }) => {
-    const meshExploreBtn = page.locator('a:has-text("Explore the gateway example")');
+    const meshExploreBtn = page.locator('a:has-text("Explore the mesh example")');
     await expect(meshExploreBtn).toBeVisible();
 
     await meshExploreBtn.click();

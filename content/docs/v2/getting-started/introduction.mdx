@@ -30,8 +30,8 @@ mcpose lifts that pattern into a reusable, composable middleware layer that can 
 
 ## When to use mcpose [#when-to-use]
 
-- You operate MCP servers in a regulated environment (finance, healthcare) and need PII redaction, caller identity, and a tamper-evident audit trail on every tool call.
-- You want to add cross-cutting behavior (logging, redaction, rate limiting, governance) to an MCP server you do not control.
+- You operate MCP servers in a regulated environment (finance, healthcare) and need resolved identity, access control over tools, and a tamper-evident audit trail on every tool call.
+- You want to add cross-cutting behavior (governance, audit, rate limiting, logging, redaction) to an MCP server you do not control.
 - You need to hide or gate specific tools and resources per caller, or stamp a resolved identity onto every request.
 
 ## When not to use mcpose [#when-not]
