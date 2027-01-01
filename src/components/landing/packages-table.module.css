@@ -64,6 +64,14 @@
   width: 320px;
 }
 
+.tdStatus {
+  padding: 16px 24px;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
 .packageLink {
   font-family: var(--font-mono);
   font-size: 14px;

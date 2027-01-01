@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ComponentPropsWithoutRef } from 'react';
 import CodeBlockFrame from '@/components/code-block';
 import CopyButton from '@/components/copy-button';
+import Experimental from '@/components/docs/experimental';
 import LinkCard, { LinkCards } from '@/components/docs/link-card';
 import Note from '@/components/docs/note-card';
 import styles from '@/components/docs/docs-article.module.css';
@@ -82,6 +83,9 @@ export const getMDXComponents = (overrides: MDXComponents = {}): MDXComponents =
   h2: (props: ComponentPropsWithoutRef<'h2'>) => (
     <h2 {...props} className={cx(styles.sectionHeading, props.className)} />
   ),
+  h3: (props: ComponentPropsWithoutRef<'h3'>) => (
+    <h3 {...props} className={cx(styles.subHeading, props.className)} />
+  ),
   p: (props: ComponentPropsWithoutRef<'p'>) => (
     <p {...props} className={cx(styles.paragraph, props.className)} />
   ),
@@ -101,6 +105,7 @@ export const getMDXComponents = (overrides: MDXComponents = {}): MDXComponents =
     </div>
   ),
   Note,
+  Experimental,
   LinkCards,
   LinkCard,
   ...overrides,

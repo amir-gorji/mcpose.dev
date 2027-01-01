@@ -1,12 +1,17 @@
 ---
 title: "Documentation"
-description: "Guides, concepts, and package reference for mcpose, the audit, policy, and control plane for MCP."
+description: "Guides, concepts, and package reference for mcpose, the stable MCP proxy, and @mcpose/hold, the experimental hold for risky tool calls."
 ---
 
-mcpose is an audit, policy, and control plane for MCP.
-It is a proxy between a client and one or more upstreams, and neither side has to change.
-Tool calls, prompt fetches, and resource reads pass through it, so one place can resolve identity, authorize a call, check consent, shape the catalog and the results, and record tool and prompt calls in a tamper-evident audit trail.
-These docs cover the core workflow, the concepts behind the proxy, and the reference for every published package.
+Decide which tool calls an agent may make, hold the risky ones for a person, and show later what happened.
+mcpose has two parts, and each works without the other:
+
+- **`mcpose` 3.x is stable.**
+  It is a proxy between a client and one or more upstreams, and neither side has to change.
+  One place resolves identity, authorizes a call, checks consent, shapes the catalog and the results, and records tool and prompt calls in a tamper-evident audit trail.
+- **`@mcpose/hold` 0.x is experimental.**
+  It is a command in front of one MCP server.
+  It holds the risky tool calls until a person you named says yes, and limits what adds up over time.
 
 ## Start here [#start-here]
 
@@ -14,7 +19,12 @@ These docs cover the core workflow, the concepts behind the proxy, and the refer
   <LinkCard
     href="/docs/v3/getting-started/quick-start/"
     title="Quick Start →"
-    body="Wrap an upstream MCP server with a logging middleware and serve it over stdio."
+    body="Stable: wrap an upstream MCP server with a logging middleware and serve it over stdio."
+  />
+  <LinkCard
+    href="/docs/v3/hold/quick-start/"
+    title="Hold quick start →"
+    body="Experimental: hold a tool call, approve it as another person, and verify the record."
   />
   <LinkCard
     href="/docs/v3/getting-started/introduction/"
@@ -34,7 +44,12 @@ These docs cover the core workflow, the concepts behind the proxy, and the refer
   <LinkCard
     href="/docs/v3/packages/mcpose/"
     title="Packages →"
-    body="Reference for all nine released packages: core, audit, policy, consent, data-leak prevention, testing, telemetry, and session stores."
+    body="Reference for the packages around the proxy: core, audit, policy, consent, data-leak prevention, testing, telemetry, and session stores."
+  />
+  <LinkCard
+    href="/docs/v3/hold/"
+    title="Hold (experimental) →"
+    body="@mcpose/hold: policy file, approvals, limits over time, unknown outcomes, verification, known limits, and test results."
   />
   <LinkCard
     href="/docs/v3/recipes/list-tools-rewriting/"
@@ -42,8 +57,8 @@ These docs cover the core workflow, the concepts behind the proxy, and the refer
     body="Catalog rewriting, OAuth against an upstream, response transforms, and a redaction example."
   />
   <LinkCard
-    href="/docs/v3/project/roadmap/"
+    href="/docs/v3/project/direction/"
     title="Project →"
-    body="Roadmap, ADRs, contributing, and the security policy."
+    body="Direction, roadmap, ADRs, contributing, and the security policy."
   />
 </LinkCards>

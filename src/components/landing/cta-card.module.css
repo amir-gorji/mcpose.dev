@@ -34,7 +34,22 @@
 }
 
 .action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
   margin-top: 8px;
+}
+
+.direction {
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.directionLink {
+  color: var(--color-accent);
 }
 
 @media (max-width: 767px) {

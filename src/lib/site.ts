@@ -16,14 +16,16 @@ export const PUBLISHED_V3 = {
   otel: '0.1.1',
   storeRedis: '0.1.1',
   storePostgres: '0.1.1',
+  /* Experimental, and independent of the 3.x packages above. */
+  hold: '0.1.0',
 } as const;
 
 export const SITE = {
   url: 'https://mcpose.dev',
   name: 'mcpose',
-  title: 'mcpose | Audit, policy, and control plane for MCP',
+  title: 'mcpose | Control risky MCP tool calls, and prove what happened',
   description:
-    'An open source proxy for MCP that identifies who is calling, authorizes tool and prompt calls, and records them in a tamper-evident audit trail.',
+    'Decide which MCP tool calls an agent may make, and keep a record of them. mcpose 3.x is the stable proxy. @mcpose/hold, experimental, holds risky calls for approval.',
   github: 'https://github.com/amir-gorji/mcpose',
   githubSecurity: 'https://github.com/amir-gorji/mcpose/blob/main/SECURITY.md',
   npm: {
@@ -36,10 +38,13 @@ export const SITE = {
     otel: 'https://www.npmjs.com/package/@mcpose/otel',
     storeRedis: 'https://www.npmjs.com/package/@mcpose/store-redis',
     storePostgres: 'https://www.npmjs.com/package/@mcpose/store-postgres',
+    hold: 'https://www.npmjs.com/package/@mcpose/hold',
   },
   published: PUBLISHED_V3,
   publishedV2: PUBLISHED_V2,
   installCommand: 'npm install mcpose @modelcontextprotocol/sdk',
+  holdInstallCommand:
+    'npm install @mcpose/hold @modelcontextprotocol/server @modelcontextprotocol/client',
   versions: {
     current: 'v3',
     currentLabel: 'v3 Current',
@@ -54,6 +59,8 @@ export const SITE = {
     'MCP audit trail',
     'MCP governance',
     'MCP authorization',
+    'human in the loop',
+    'tool call approval',
     'policy',
     'RBAC',
     'consent',

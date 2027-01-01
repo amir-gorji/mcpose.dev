@@ -13,7 +13,7 @@ Version 3.2.0 adds [`allowedTools`](/docs/v3/concepts/allowed-tools/), payload v
 
 ## Known limits of 3.x [#known-limits]
 
-- There is no approval step: a call is allowed or refused, and nothing waits for a person.
+- There is no approval step: a call is allowed or refused, and nothing waits for a person. The experimental [`@mcpose/hold`](/docs/v3/hold/) is a separate command that has one.
 - Policy rules match roles and names, not arguments.
 - There is no operator stop, so nothing refuses every call at once while the proxy runs.
 - Over stdio there is no identity resolution, no call budget, and no audit chain.
@@ -30,9 +30,9 @@ The library's [claims page](https://github.com/amir-gorji/mcpose/blob/v3.2.0/doc
 Only listed tools will exist for the client.
 Set `allowedTools` today, and the proxy already runs that way.
 
-An approval step is coming in a separate package, `@mcpose/hold`.
-It is experimental and not released.
-The library's [vision](https://github.com/amir-gorji/mcpose/blob/v3.2.0/VISION.md) says where that work is going.
+The approval step is in a separate package, [`@mcpose/hold`](/docs/v3/hold/), which is experimental, 0.x.
+What comes after it depends on whether people use it.
+The [direction](/docs/v3/project/direction/) has the stages, and the gate with its date.
 
 ## Remaining boundaries [#long-term]
 

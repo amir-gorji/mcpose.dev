@@ -25,6 +25,17 @@ test.describe('Documentation Search (D06)', () => {
     await expect(dialog).not.toBeVisible();
   });
 
+  test('search finds the pages about the hold', async ({ page }) => {
+    await page.goto('/docs/v3/');
+    await page.locator('button[aria-haspopup="dialog"]:has-text("Search docs")').click();
+
+    const dialog = page.locator('dialog[aria-label="Search documentation"]');
+    await dialog.locator('input[role="combobox"]').fill('approve a held call');
+    await expect(
+      dialog.locator('a[role="option"][href*="/docs/v3/hold/approvals/"]').first(),
+    ).toBeVisible({ timeout: 5000 });
+  });
+
   test('search on v2 initializes with v2 scope', async ({ page }) => {
     // Open v2 docs
     await page.goto('/docs/v2/concepts/proxy-model/');

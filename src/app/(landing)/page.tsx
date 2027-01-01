@@ -1,5 +1,7 @@
 import Hero from '@/components/landing/hero';
 import Explorer from '@/components/explorer';
+import TwoParts from '@/components/landing/two-parts';
+import ProxySection from '@/components/landing/proxy-section';
 import MeshSection from '@/components/landing/mesh-section';
 import Capabilities from '@/components/landing/capabilities';
 import PackagesTable from '@/components/landing/packages-table';
@@ -37,14 +39,16 @@ const webSite: JsonLdObject = {
 
 export default function LandingPage() {
   return (
-    <main className={styles.container}>
+    <main id="main-content" className={styles.container}>
       <JsonLd data={softwareSourceCode} />
       <JsonLd data={webSite} />
 
       <Hero />
       <Capabilities />
-      <MeshSection />
+      <TwoParts />
+      <ProxySection />
       <Explorer />
+      <MeshSection />
       <PackagesTable />
       <CtaCard />
     </main>

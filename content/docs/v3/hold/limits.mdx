@@ -1,0 +1,164 @@
+---
+title: "Limits over time"
+description: "Cap what an agent can spend, delete, or send in a day with @mcpose/hold, across processes and restarts."
+---
+
+Cap what an agent can spend, delete, or send in a window of time.
+A limit adds up what the calls of its tools ask for, over all wrappers on one state directory and over restarts.
+
+<Experimental />
+
+## Set a limit [#set]
+
+This policy lets the agent give credit to customers.
+Above 200 EUR for one customer in 24 hours the call needs approval, and above 500 EUR it is refused.
+
+```json title="policy.json"
+{
+  "version": 1,
+  "mode": "enforce",
+  "identity": "agent",
+  "upstream": "billing",
+  "defaults": { "holdWait": "5s" },
+  "tools": {
+    "credit_issue": {
+      "effect": "change",
+      "decision": "allow",
+      "limits": ["credit-per-customer"]
+    }
+  },
+  "limits": {
+    "credit-per-customer": {
+      "quantity": { "arg": "/amount", "unit": "EUR", "decimals": 2 },
+      "scope": { "arg": "/customer" },
+      "window": "24h",
+      "max": "500.00",
+      "askAbove": "200.00"
+    }
+  }
+}
+```
+
+| Key | What it sets |
+| --- | --- |
+| `quantity` | The argument that is added up, or `{ "count": true }` to count calls. |
+| `scope` | One total for each value of an argument, or `{ "identity": true }` for one total for each agent. |
+| `window` | How long a call counts. |
+| `max` | A call that would pass it is refused, also when it has an approval. |
+| `askAbove` | A call that would pass it needs approval. |
+
+## Try it [#try]
+
+A small server and a small client show what the agent gets.
+They need the packages from the [quick start](/docs/v3/hold/quick-start/#install).
+
+```js title="billing.mjs"
+import { Server } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+
+const inputSchema = {
+  type: 'object',
+  properties: { customer: { type: 'string' }, amount: { type: 'string' } },
+};
+const tools = [
+  { name: 'credit_issue', description: 'Give a customer credit.', inputSchema },
+];
+
+serveStdio(() => {
+  const server = new Server(
+    { name: 'billing', version: '1.0.0' },
+    { capabilities: { tools: {} } },
+  );
+  server.setRequestHandler('tools/list', () => ({ tools }));
+  server.setRequestHandler('tools/call', ({ params }) => {
+    const { customer, amount } = params.arguments;
+    return { content: [{ type: 'text', text: `gave ${amount} to ${customer}` }] };
+  });
+  return server;
+});
+```
+
+```js title="credit.mjs"
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+
+const [customer, amount] = process.argv.slice(2);
+const client = new Client({ name: 'try-it', version: '1.0.0' });
+await client.connect(
+  new StdioClientTransport({
+    command: 'npx',
+    args: ['mcpose-hold', 'wrap', '--state', './state', '--', 'node', 'billing.mjs'],
+    stderr: 'ignore',
+  }),
+);
+const result = await client.callTool({
+  name: 'credit_issue',
+  arguments: { customer, amount },
+});
+console.log(result.content[0].text);
+await client.close();
+```
+
+Set up a state directory of its own, save the policy above as `state/policy.json`, and activate it:
+
+```bash title="terminal" copy="commands"
+npx mcpose-hold init --state ./state -- node billing.mjs
+# now save the policy above as state/policy.json
+(umask 077; npx mcpose-hold approver add dana --state ./state > dana-token)
+npx mcpose-hold policy activate --state ./state
+```
+
+`approver add` writes the approver into the policy file.
+Without one, the policy is refused, because nobody could answer a call above `askAbove`.
+
+The customer `c-17` gets 150 and then 40, and the next 20 would pass 200:
+
+```text title="output" copy="none"
+$ node credit.mjs c-17 150.00
+gave 150.00 to c-17
+
+$ node credit.mjs c-17 40.00
+gave 40.00 to c-17
+
+$ node credit.mjs c-17 20.00
+This call is held for approval by a person and has not run (hold H-0V47-GTDG-0N5P). Call the same tool again later with exactly the same arguments to continue. Changing the arguments starts a new request.
+
+$ node credit.mjs c-17 400.00
+This call was refused by a limit (rule limits.credit-per-customer). It has not run. Capacity returns as earlier calls leave the window.
+
+$ node credit.mjs c-17 9.999
+This call was refused by a limit (rule limits.credit-per-customer). It has not run. The amount at /amount is missing, or is not a plain number of zero or more with at most 2 decimals.
+
+$ node credit.mjs c-18 150.00
+gave 150.00 to c-18
+```
+
+Each call above started a wrapper of its own, and the total went on.
+The [report](/docs/v3/hold/report/) shows how full each limit is:
+
+```text title="part of the output of report" copy="none"
+limits now
+LIMIT                CEILING            USED  SCOPE
+credit-per-customer  500.00 EUR in 24h  38%   cf460adfe8b3
+credit-per-customer  500.00 EUR in 24h  30%   ce8cba48446b
+```
+
+The tag under `SCOPE` does not tell which customer it is for.
+
+## What counts [#counts]
+
+- The quantity is reserved together with the record of the call, before the call is sent.
+- **A call with an unknown outcome keeps counting.**
+  Only a call that provably did not run gives its quantity back.
+- The total belongs to the name of the limit.
+  It goes on when you change the ceiling or the window, and it includes calls from observe mode.
+- After [`ledger rotate`](/docs/v3/hold/verify/#rotate), each limit counts as used up until its window has passed once, unless you pass `--reset-limits`.
+
+## Where it ends [#limits]
+
+- Calls that go around the wrapper are not counted.
+- Windows go by the clock of this host, and a clock that is ahead frees a limit early.
+- Somebody who can write the ledger file can change the total.
+- Values of a scope are compared character by character.
+  When the server takes `c1` and `C1` for one customer, add a second limit for each identity.
+- Several machines cannot share a limit.

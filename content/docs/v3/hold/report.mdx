@@ -1,0 +1,78 @@
+---
+title: "Report and run card"
+description: "See what an agent called, what is still open, and how full each limit is, and share a card that holds counts and versions only."
+---
+
+See what your agent did, what the policy would have done, and what still needs somebody.
+
+<Experimental />
+
+## Read the report [#report]
+
+`report` checks the trail and then adds it up.
+This one is from the quick start, with one more call that was declined and one that still waits:
+
+```text title="output" copy="none"
+$ npx mcpose-hold report
+verify  VERIFIED up to seq 15, as far as this file goes
+
+calls since the ledger began
+TOOL           CALLS  SUCCEEDED  FAILED  UNKNOWN  NO OUTCOME YET  REFUSED
+volume_delete  2      2          0       0        0               0
+
+holds
+TOOL           OPENED  USED  APPROVED, NOT USED  DECLINED  EXPIRED  VOIDED  PENDING
+volume_delete  3       1     0                   1         0        0       1
+
+in observe mode, what the policy would have done
+RULE                 ASKED  REFUSED  TOOLS
+tools.volume_delete  0      1        volume_delete
+
+open
+- H-Y20R-CG2D-X9J0: a call to volume_delete waits for approval until 2027-01-01T06:40:16.616Z.
+  Next: an approver runs: mcpose-hold approve H-Y20R-CG2D-X9J0, or deny H-Y20R-CG2D-X9J0.
+```
+
+It shows:
+
+- for each tool, the calls, how they ended, the refusals, and the holds with what became of them;
+- in observe mode, how many calls each rule would have asked about or refused;
+- for each limit, how much of the ceiling the busiest scopes have used;
+- what is open, with the next step for each.
+
+| Option | What it does |
+| --- | --- |
+| `--since 24h` | Counts only the calls that began in that time. Limits and open items are those of this moment. |
+| `--json` | Prints the same as JSON. |
+| `--share` | Prints a run card instead. |
+
+A trail that does not verify gets no counts, and the exit code is 1.
+
+## Start in observe mode [#observe]
+
+The draft policy of `init` lets calls through and records them.
+Let the agent work for some days, and read the part "what the policy would have done".
+Then open the tools that it needs, set the risky ones to `ask`, and set `mode` to `enforce` in the [policy file](/docs/v3/hold/policy-file/).
+
+Observe mode still does not send a call that it cannot record, for example when the disk is full.
+
+## Share a run card [#run-card]
+
+mcpose has no telemetry.
+Nobody knows that you use this package unless you say so.
+
+```text title="output" copy="none"
+$ npx mcpose-hold report --share
+mcpose-hold run card v1
+package 0.1.0, node 24.21, ledger age 0 days, upstream real
+mode enforce, tools declared 2 (1 change, 1 read), rules with ask 1, limits 0
+calls 2 (2 changing), holds opened 1, approved 1 (1 separate-principal), declined 0, expired 0
+refused 0, unknown open 0, resolved 0, settled by deadline 0
+verify: VERIFIED up to seq 10, as far as this file goes
+```
+
+- The card holds counts and versions only: no names of tools, agents, rules, or servers, no arguments, and no addresses.
+- It is printed to your terminal and sent nowhere, and the command opens no network connection.
+
+If you ran it on a server of yours, you can paste the card into [the issue for run cards](https://github.com/amir-gorji/mcpose/issues/440), or use the form [I ran @mcpose/hold](https://github.com/amir-gorji/mcpose/issues/new?template=i_ran_it.md).
+The [direction](/docs/v3/project/direction/#gate) of the project depends on these cards.

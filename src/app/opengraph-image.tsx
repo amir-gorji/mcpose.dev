@@ -54,12 +54,24 @@ const OpengraphImage = () =>
             display: 'flex',
           }}
         >
-          Audit, policy, and control for MCP.
+          Ask first. Prove it after.
         </div>
 
         <div
           style={{
             marginTop: 18,
+            fontSize: 30,
+            fontFamily: 'sans-serif',
+            color: colorInk,
+            display: 'flex',
+          }}
+        >
+          Control risky MCP tool calls, and show what happened.
+        </div>
+
+        <div
+          style={{
+            marginTop: 28,
             fontSize: 26,
             fontFamily: 'monospace',
             color: colorCobalt,

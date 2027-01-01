@@ -1,0 +1,115 @@
+---
+title: "Hold policy file"
+description: "Open, close, or hold each tool of an MCP server in the policy file of @mcpose/hold."
+---
+
+Decide for each tool of a server whether the agent may call it, may not, or has to wait for a yes.
+The policy is one JSON file, `policy.json` in the state directory.
+
+<Experimental />
+
+## Open a tool [#open]
+
+The file lists what is open.
+In enforce mode, a tool that it does not name is neither offered nor called, also one that the server adds later.
+
+```json title="policy.json"
+{
+  "version": 1,
+  "mode": "enforce",
+  "identity": "ops-agent",
+  "upstream": "infra",
+  "tools": {
+    "volume_list": { "effect": "read", "decision": "allow" },
+    "volume_delete": { "effect": "change", "decision": "ask" }
+  },
+  "approvers": {
+    "dana": { "tokenSha256": "<written by approver add>" }
+  }
+}
+```
+
+| Key | Values | What it means |
+| --- | --- | --- |
+| `mode` | `observe`, `enforce` | Observe lets calls through and records what the policy would have decided. Enforce applies the policy. |
+| `identity` | A name | The name that the records give to the agent. |
+| `upstream` | A name | The name that the records give to the server. |
+| `effect` | `read`, `change` | A `change` is recorded before it is sent. A `read` is recorded after it returned. |
+| `decision` | `allow`, `ask`, `deny` | `ask` holds the call until an approver answers. |
+
+There are no wildcards and no "everything except" rules.
+A `note` string is allowed on every object and changes no decision.
+
+**Call a tool a `read` only when you have checked that it changes nothing.**
+The effect of a tool that is wrongly called a `read` has no record from before it was sent, and a repeat of it is not noticed.
+What the server says about its own tools is quoted in the draft of `init`, and nothing reads it.
+
+## Make it active [#activate]
+
+An edit counts from its activation:
+
+```text title="output" copy="none"
+$ npx mcpose-hold policy activate --check
+policy.json is valid, and nothing was activated (digest 9cf9750b425142b83be62ad6aa7f52809d53bd8e6f96cb5c03193f0ca6ec0bb2)
+
+$ npx mcpose-hold policy activate
+the policy is active in enforce mode (digest 9cf9750b425142b83be62ad6aa7f52809d53bd8e6f96cb5c03193f0ca6ec0bb2, pending holds voided: 0)
+```
+
+- A wrapper that is running goes by the new policy from its next call.
+- Every pending hold is void after an activation.
+- When `policy.json` is not the active policy, no call is sent until it is.
+
+The command refuses a policy that cannot work, and says why.
+This one has a limit that asks for approval, and nobody who could answer:
+
+```text title="output" copy="none"
+$ npx mcpose-hold policy activate --state ./state
+mcpose-hold: policy.json /limits/credit-per-customer/askAbove is "200.00". No approver is listed and "approval.sameUser" is "refuse", so nobody could ever answer, and each call would wait and then be refused. List an approver, or use "deny".
+```
+
+## Defaults [#defaults]
+
+`init` writes these values into the draft.
+Leave one out, and it has the same value.
+
+| Key under `defaults` | Value | What it sets |
+| --- | --- | --- |
+| `undeclared` | `deny` | What happens to a tool that the file does not name. `ask` is the only other value. |
+| `holdWait` | `45s` | How long the client waits for an answer to a held call. Set it below the timeout of your [client](/docs/v3/hold/clients/). |
+| `approvalTtl` | `15m` | When a hold and its approval expire. |
+| `repeatWindow` | `10m` | How long [the same call again](/docs/v3/hold/unknown-outcomes/#repeats) needs approval. `0` turns it off. |
+| `upstreamTimeout` | `120s` | How long the wrapper waits for the server. |
+| `settleAfter` | `5m` | How soon an [unknown outcome](/docs/v3/hold/unknown-outcomes/) can be resolved as failed. |
+
+## More for one tool [#tool-rules]
+
+| Key in the rule of a tool | What it does |
+| --- | --- |
+| `approvers` | Only these approvers may answer for this tool. |
+| `limits` | The [limits](/docs/v3/hold/limits/) that its calls count against. |
+| `identityFields` | The arguments that make two calls the same, such as `["/customer", "/amount"]`. Without it, all arguments count. |
+| `onReportedError` | `no-effect` says that an error of this tool always means that nothing was changed. |
+| `recovery` | `true` for a tool that repairs something. It is not held up by the rules for repeats and unknown outcomes. |
+
+## Why a call was refused [#refusals]
+
+The client gets a reply that names the rule, and the trail has one record for it:
+
+```text title="output" copy="none"
+$ node call.mjs volume_wipe x
+This call was refused (rule builtin.unknown-tool): the server does not list this tool, or lists more than one with this name. This call has not run.
+```
+
+| Rule | The call is refused because |
+| --- | --- |
+| `tools.<name>`, `defaults.undeclared` | The policy says `deny`. |
+| `limits.<name>` | The call would pass the limit, or its amount or scope cannot be read. |
+| `builtin.unknown-tool` | The server does not list the tool, or lists more than one with this name. |
+| `builtin.malformed` | The arguments are not a JSON object, or the call has parameters that the wrapper does not pass on. |
+| `builtin.in-progress` | An identical call to a `change` tool has no outcome yet. |
+| `builtin.low-space` | Free disk space is below 64 MiB. |
+| `builtin.too-many-pending` | The agent has too many pending holds already, 5 by default. |
+| `builtin.unshowable` | The arguments are too large to be shown to an approver in full. |
+
+The [design document](https://github.com/amir-gorji/mcpose/blob/main/docs/hold/design.md) lists every key, and every file that the command refuses.

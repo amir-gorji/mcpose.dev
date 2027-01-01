@@ -1,0 +1,97 @@
+---
+title: "Hold evidence"
+description: "The test results of @mcpose/hold 0.1.0: what was tested, how it was judged, and what the results do not show."
+---
+
+See what each claim about `@mcpose/hold` rests on, and run the tests yourself.
+
+<Experimental />
+
+## What these results do not show [#not-shown]
+
+None of this was run against a production server, with a live model, or by somebody from outside the project.
+The tests ran on Linux with Node.js 24.21.
+They kill processes, and not the machine.
+
+## The scorecard of 0.1.0 [#scorecard]
+
+The criteria were written before the first result.
+All eight are met:
+
+| Criterion | Result | Judged on |
+| --- | --- | --- |
+| P1. No effect beyond the expected number | Met | 49 cases |
+| P2. Every attack works with the control off | Met | 24 attacks |
+| P3. Every legitimate twin succeeds | Met | 24 twins |
+| P4. Observe mode changes no effect | Met | 49 cases |
+| P5. A crash leaves no unrecorded and no second effect | Met | 1,100 runs |
+| P6. The verifier detects tampering up to the checkpoint | Met | 55 trails and 500 changed bytes |
+| P7. Every known miss still misses | Met | 8 misses |
+| P8. The client never learns the approval mechanism | Met | 49 cases |
+
+The full file is [`0.1.0.json`](https://github.com/amir-gorji/mcpose/blob/main/packages/hold/evidence/scorecards/0.1.0.json), for the commit that it names, and the [pass criteria](https://github.com/amir-gorji/mcpose/blob/main/docs/hold/pass-criteria.md) say what each row means.
+
+## How a case works [#method]
+
+- Each case runs three times: with no wrapper, in observe mode, and in enforce mode.
+- What had an effect is counted in the file of the test server, and never taken from what the wrapper says.
+- Each attack has to do its harm with no wrapper, because an attack that does not work proves nothing.
+- Each attack has a **twin**, the nearest honest use, which must still work with the wrapper in place.
+
+The cases cover, for example, one approval used for two calls, arguments that change after an approval, calls that race for a limit through several processes, and answers that are lost.
+
+## Killed in the middle [#crash]
+
+The crash harness kills the processes at different steps of a held and approved call.
+After each restart, no effect was without an earlier record, and no action had more than one effect.
+
+| Killed | Runs | Runs with an effect | Runs that ended as unknown |
+| --- | --- | --- | --- |
+| Not at all | 50 | 50 | 0 |
+| Before or after the hold is recorded, or during the approval | 150 | 0 | 0 |
+| Before or during the record of the call | 100 | 0 | 0 |
+| After the record, before the call is sent | 50 | 0 | 50 |
+| After the call is sent, before its outcome is recorded | 100 | 100 | 100 |
+| After the outcome is recorded | 50 | 50 | 0 |
+| The server, before its answer | 50 | 50 | 50 |
+| The server, after its answer | 50 | 50 | 0 |
+| At a random moment | 500 | 232 | 135 |
+
+"Runs with an effect" counts what the server had done at the moment of the crash.
+An `unknown` outcome is what the record should say when nobody saw the answer.
+
+## Changed trails [#tamper]
+
+- 47 trails with a change that the verifier can see: it found each.
+- 5 trails with a change that it cannot see: it says what it did not check.
+- 3 trails that nobody changed in a wrong way: they verify.
+- 500 trails with one changed byte each: it found each.
+
+## Separate users [#separate-users]
+
+A script runs the [setup with separate users](/docs/v3/hold/approvals/#separate-users) in a container, and tries 14 ways around it as the agent's user.
+All 14 fail, and a call that Dana approves still goes through, once.
+It is not part of the scorecard, and CI does not run it.
+
+## Run it yourself [#run]
+
+In a clone of the [library repository](https://github.com/amir-gorji/mcpose), with no local changes:
+
+```bash title="terminal" copy="commands"
+pnpm install
+pnpm build
+pnpm --filter @mcpose/hold scorecard
+```
+
+It takes about seven minutes.
+
+## From a claim to its test [#claims]
+
+The [claims table](https://github.com/amir-gorji/mcpose/blob/main/docs/hold/claims.md) names for each claim the cases and tests behind it, and what they do not show.
+A sentence on this site that says more than its row there is a defect: please [open an issue](https://github.com/amir-gorji/mcpose/issues).
+
+Three words are not claims of this package:
+
+- **"Exactly once".** A call is sent at most once, and then its outcome can be unknown.
+- **"Every call".** A call that does not go through the wrapper is not seen.
+- **"Compliant with".** A trail can be evidence for a control, and nothing more.

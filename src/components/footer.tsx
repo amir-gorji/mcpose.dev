@@ -11,11 +11,17 @@ export default function Footer() {
         <div className={styles.brandGroup}>
           <Logo size="footer" />
           <span className={styles.wordmark}>mcpose</span>
-          <span className={styles.tagline}>· Open source audit, policy, and control for MCP.</span>
+          <span className={styles.tagline}>· Open source control for risky MCP tool calls.</span>
         </div>
         <div className={styles.links}>
           <Link href="/docs/v3/" className={styles.link}>
             Documentation
+          </Link>
+          <Link href="/docs/v3/hold/" className={styles.link}>
+            Hold (experimental)
+          </Link>
+          <Link href="/docs/v3/project/direction/" className={styles.link}>
+            Direction
           </Link>
           <a href={SITE.github} target="_blank" rel="noreferrer" className={styles.link}>
             GitHub

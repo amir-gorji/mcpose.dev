@@ -1,0 +1,16 @@
+{
+  "title": "Hold (experimental)",
+  "pages": [
+    "index",
+    "quick-start",
+    "policy-file",
+    "approvals",
+    "limits",
+    "unknown-outcomes",
+    "report",
+    "verify",
+    "clients",
+    "threat-model",
+    "evidence"
+  ]
+}

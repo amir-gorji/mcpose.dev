@@ -1,0 +1,108 @@
+---
+title: "Unknown outcomes"
+description: "Find out what happened to a tool call that lost its answer, and record it with the resolve command of @mcpose/hold."
+---
+
+Settle a call that was sent, and of which nobody knows whether it ran.
+The answer was lost, came too late, or was an error, and an error is no proof that nothing happened.
+`@mcpose/hold` records such a call as `unknown`, and does not send it again by itself.
+
+<Experimental />
+
+## What you see [#see]
+
+To try it, let the server of the [quick start](/docs/v3/hold/quick-start/) delete `vol-4` and then answer with an error.
+Put this before the last `return` in `server.mjs`, and set the decision for `volume_delete` to `allow`:
+
+```js title="server.mjs, added"
+if (params.arguments.id === 'vol-4') {
+  return { ...text('connection reset'), isError: true };
+}
+```
+
+The next call to that tool needs approval, and the wrapper says on standard error which action it waits for:
+
+```text title="output" copy="none"
+$ node call.mjs volume_delete vol-4
+mcpose-hold: the outcome of a call to "volume_delete" (action a-695PD6DSHHHHTDPF) is unknown: reported-error. When you know what happened, record it with: mcpose-hold resolve a-695PD6DSHHHHTDPF (--succeeded | --failed) --note <text>
+connection reset
+
+$ node call.mjs volume_delete vol-5
+mcpose-hold: a call to "volume_delete" is held (H-34PF-R7KZ-K7MB): the outcome of action a-695PD6DSHHHHTDPF is unknown. Every call to this tool needs approval until somebody records what happened with: mcpose-hold resolve a-695PD6DSHHHHTDPF (--succeeded | --failed) --note <text>
+This call is held for approval by a person and has not run (hold H-34PF-R7KZ-K7MB). Call the same tool again later with exactly the same arguments to continue. Changing the arguments starts a new request.
+```
+
+The agent gets a second text with the error, which tells it not to call again:
+
+```text title="what the agent gets" copy="none"
+The outcome of this call is unknown (action a-WGF9E084E8MFW0YB). It may have taken effect. Do not call it again; a person needs to check.
+```
+
+Other tools go on, and so do reads and tools marked `"recovery": true`.
+
+## Resolve it [#resolve]
+
+Look at the server first.
+Nothing here can find out for you what happened.
+Then record what you found:
+
+```text title="output" copy="none"
+$ npx mcpose-hold resolve --list
+ACTION              TOOL           IDENTITY     UNKNOWN SINCE             DETAIL
+a-695PD6DSHHHHTDPF  volume_delete  local/agent  2027-01-01T06:26:01.707Z  reported-error
+
+$ npx mcpose-hold resolve a-695PD6DSHHHHTDPF --succeeded --note 'vol-4 is gone from the console'
+action a-695PD6DSHHHHTDPF is resolved as succeeded
+```
+
+After that, the call to `vol-5` goes through again.
+
+- `--failed` gives back what the call had reserved of its [limits](/docs/v3/hold/limits/).
+  It is refused for the first 5 minutes, because a request can still wait at the server.
+- An action is resolved once, and that cannot be changed.
+- The note is stored beside the trail, and the trail holds only a commitment to it.
+- Any process that can write the state directory can run this command, an agent under your own user too.
+
+```text title="output, too early" copy="none"
+$ npx mcpose-hold resolve a-695PD6DSHHHHTDPF --failed --note x
+mcpose-hold: this action cannot be resolved as failed before 2027-01-01T06:31:01.707Z. The request can still wait at the server, so an effect that is not there yet can still come
+```
+
+## Which outcome a call gets [#outcomes]
+
+| What happened | Recorded as |
+| --- | --- |
+| The server answered without an error | `succeeded` |
+| The server answered with an error result | `unknown`, or `failed` when the rule of the tool says `"onReportedError": "no-effect"` |
+| The answer was lost, too late, or too large | `unknown` |
+| The connection was never opened | `failed` |
+| The server answered with the JSON-RPC code for an unknown method or invalid parameters | `failed` |
+| The wrapper was killed before the answer | `unknown`, once the deadline of the call has passed |
+
+Set `"onReportedError": "no-effect"` only when you know it from the code or the documentation of the server.
+When it is wrong, a retry can do the same thing twice, and the trail says `failed` for something that happened.
+
+The trail records what the server answered.
+A server that reports success without acting is not noticed.
+
+## The same call again [#repeats]
+
+A client that lost an answer often sends the call again, and nothing in the call says so.
+The same call to a `change` tool within 10 minutes therefore needs approval, also when the decision is `allow`:
+
+```text title="output" copy="none"
+$ node call.mjs volume_delete vol-1
+deleted vol-1
+
+$ node call.mjs volume_delete vol-1
+mcpose-hold: a call to "volume_delete" is held (H-FGNS-DE3K-3QGX): it repeats action a-1M3BG9C7NFQ93E4C, and such a call needs approval until 2027-01-01T06:35:55.642Z
+This call is held for approval by a person and has not run (hold H-FGNS-DE3K-3QGX). Call the same tool again later with exactly the same arguments to continue. Changing the arguments starts a new request.
+```
+
+- Two calls are the same when all their arguments are.
+  List `identityFields` in the rule of the tool to compare only the ones that matter.
+  Without it, a call in other words counts as a new one.
+- `"repeatWindow": 0` turns this rule off.
+  Nothing turns off the rule for unknown outcomes.
+- When nobody can approve, such a call only expires.
+  List an approver, resolve the unknown outcome, or wait for the window to pass.

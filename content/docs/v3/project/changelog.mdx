@@ -1,12 +1,12 @@
 ---
 title: "Changelog"
-description: "The current versions, what 3.2.0 and 3.1.0 changed, and the compatibility boundaries of v3."
+description: "The current versions, the first release of the experimental @mcpose/hold, what 3.2.0 and 3.1.0 changed, and the compatibility boundaries of v3."
 ---
 
 ## Current versions [#published]
 
 These docs describe the release tagged [`v3.2.0`](https://github.com/amir-gorji/mcpose/tree/v3.2.0), commit `6a2a7f7a15cf719653a2a67d062f57afc585d0b5`.
-All nine packages are published on npm, and each is versioned on its own.
+Each package is published on npm and versioned on its own.
 
 | Package | Version |
 | --- | --- |
@@ -19,8 +19,24 @@ All nine packages are published on npm, and each is versioned on its own.
 | `@mcpose/store-redis` | 0.1.1 |
 | `@mcpose/store-postgres` | 0.1.1 |
 | `@mcpose/dlp` | 0.1.1 |
+| `@mcpose/hold` (experimental) | 0.1.0 |
 
+`@mcpose/hold` stands on its own and works with no other mcpose package.
 Every companion package works with any `mcpose` 3.x, but `allowedTools` needs `mcpose` 3.2.0.
+
+## @mcpose/hold 0.1.0, 2027-01-01 [#hold-0-1-0]
+
+The first release of [`@mcpose/hold`](/docs/v3/hold/), which is experimental: anything may change between 0.x releases, the format of the trail included.
+
+- A [policy file](/docs/v3/hold/policy-file/) says for each tool whether it is open, closed, or needs approval.
+- An [approval](/docs/v3/hold/approvals/) is for one exact call, expires, and sends one call at most.
+- [Limits](/docs/v3/hold/limits/) add up over time, over several processes and over restarts.
+- A call whose answer was lost is [`unknown`](/docs/v3/hold/unknown-outcomes/), and keeps counting until somebody settles it.
+- A call that changes something is recorded before it is sent, and [`verify`](/docs/v3/hold/verify/) checks an exported trail with the public key.
+- Observe mode is the default of `init`, and holds and refuses nothing.
+
+Read the [known limits](/docs/v3/hold/#known-limits) first.
+The full notes are in the [GitHub release](https://github.com/amir-gorji/mcpose/releases/tag/%40mcpose/hold%400.1.0).
 
 ## 3.2.0, 2027-01-01 [#v3-2-0]
 

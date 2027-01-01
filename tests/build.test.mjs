@@ -164,6 +164,32 @@ test('every internal link resolves to an exported page', async () => {
   );
 });
 
+test('every in-page anchor resolves, the skip link included', async () => {
+  const pages = await walk('.');
+  const idsOf = (rel) =>
+    new Set([...read(rel).matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+  const ids = new Map(pages.map((rel) => [rel, idsOf(rel)]));
+  const unresolved = [];
+  for (const rel of pages) {
+    for (const [, href] of read(rel).matchAll(/href="((?:\/[^"#]*)?#[^"]+)"/g)) {
+      const [path, id] = href.split('#');
+      const target = path === '' ? rel : join(path.slice(1), 'index.html');
+      if (!ids.get(target)?.has(decodeURIComponent(id))) {
+        unresolved.push(`${rel} -> ${href}`);
+      }
+    }
+  }
+  assert.deepEqual(unresolved, [], 'links point at ids that no page has');
+});
+
+test('every page that names the hold labels it as experimental', async () => {
+  for (const rel of await walk('.')) {
+    const html = read(rel);
+    if (!html.includes('@mcpose/hold')) continue;
+    assert.match(html, /experimental/i, `${rel} names @mcpose/hold without the label`);
+  }
+});
+
 test('placeholder pages stay out of the index', () => {
   const sitemap = read('sitemap.xml');
   const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(

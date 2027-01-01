@@ -1,0 +1,107 @@
+---
+title: "Clients and held calls"
+description: "How long MCP clients wait for a tool call that @mcpose/hold holds, what to set, and a loop that calls again by itself."
+---
+
+Set the wait below the timeout of your client, or use a loop that calls again by itself.
+
+When a call needs approval, `@mcpose/hold` lets the client wait, by default up to 45 seconds.
+When nobody has answered by then, the client gets an error that says the call is held and has not run.
+
+<Experimental />
+
+## How models behave is not measured yet [#not-measured]
+
+No live model was run against a held call.
+So we do not know how often a model calls again with the same arguments, changes them, gives up, or calls again many times.
+
+What the package does in each case is tested, without a model:
+
+| The client | What happens |
+| --- | --- |
+| Calls again with the same arguments | The call joins the hold, or uses the approval that came meanwhile. |
+| Calls again with other arguments | It is a new call with a hold of its own, and the old hold expires. |
+| Calls again many times | The calls join the hold. |
+| Gives up | The hold stays until it expires, and nothing is sent. |
+
+Until there are results, rely on a person who answers within the wait, or on a loop that you own.
+
+## Hold calls in your own loop [#loop]
+
+The result of a held call carries `_meta["mcpose/hold"]`.
+Your loop can read it and call again with the same arguments, and does not leave that step to the model:
+
+```ts title="call-and-wait.ts" check
+import { setTimeout } from 'node:timers/promises';
+import type { Client } from '@modelcontextprotocol/client';
+
+type Hold = {
+  status: string;
+  holdId: string;
+  expiresAt: string;
+  retryAfterMs: number;
+};
+
+/** Calls a tool, and while the call is held, asks again with the same arguments. */
+export async function callAndWait(
+  client: Client,
+  call: { name: string; arguments: Record<string, unknown> },
+) {
+  for (;;) {
+    const result = await client.callTool(call);
+    const hold = result._meta?.['mcpose/hold'] as Hold | undefined;
+    if (hold?.status !== 'pending') return result;
+    console.error(`held as ${hold.holdId} until ${hold.expiresAt}`);
+    await setTimeout(hold.retryAfterMs);
+  }
+}
+```
+
+With `"holdWait": "5s"` and an approver who needed 7 seconds, a script that prints the result showed:
+
+```text title="output" copy="none"
+held as H-JJMZ-6AJT-6915 until 2027-01-01T06:51:21.939Z
+deleted vol-8
+```
+
+- The loop ends with the first result that is not "held".
+  That is the answer of the server, or an error that says what happened: declined, refused, expired, or an outcome that is unknown.
+- Do not call again by yourself after an [unknown outcome](/docs/v3/hold/unknown-outcomes/).
+- Do not let the model write the call again while it waits, because other arguments make a new call.
+- Call from one place at a time.
+  When two identical calls wait for one hold, one approval sends one of them.
+
+## How long clients wait [#timeouts]
+
+Measured on December 31, 2026 on Linux with Node.js 24.21.0, over stdio.
+The server was a stub that waits before it replies, and not `@mcpose/hold` itself.
+The steps were 10, 30, 45, 60, 90, 120, and 300 seconds, so "45" means that 45 worked and 60 did not.
+
+| Client or framework | Version | Settings | Longest hold, in seconds | With progress notifications |
+| --- | --- | --- | --- | --- |
+| MCP SDK v1 client | `@modelcontextprotocol/sdk` 1.32.3 | defaults | 45 | 45 |
+| MCP SDK v1 client | the same | `onprogress` and `resetTimeoutOnProgress` | 45 | 300 or more |
+| MCP SDK v2 client | `@modelcontextprotocol/client` 2.6.0 | defaults | 45 | 45 |
+| MCP SDK v2 client | the same | `onprogress` and `resetTimeoutOnProgress` | 45 | 300 or more |
+| Vercel AI SDK, `generateText` loop | `ai` 7.1.23, `@ai-sdk/mcp` 2.0.122 | defaults | 300 or more | 300 or more |
+| Claude Agent SDK, `query` loop | `@anthropic-ai/claude-agent-sdk` 0.3.358 | defaults | 300 or more | 300 or more |
+| Pi, agent session loop | `@earendil-works/pi-coding-agent` 1.12.0 | defaults | 45 | 300 or more |
+| Pi, MCP client called directly | `@earendil-works/pi-mcp` 1.12.0 | defaults | 10 | 10 |
+| Pi, MCP client called directly | the same | `onProgress` | 10 | 300 or more |
+| TanStack AI, MCP tool called directly | `@tanstack/ai-mcp` 1.6.0 | defaults | 45 | 45 |
+| TanStack AI, MCP tool called directly | the same | `resetTimeoutOnProgress` | 45 | 300 or more |
+| LangChain, MCP tool called directly | `@langchain/mcp-adapters` 2.0.3 | defaults, or `onProgress` | 45 | 45 |
+
+The stub sent a progress notification every 5 seconds.
+The wrapper sends one every 10 seconds while a call is held, when the client asked for progress.
+The loops ran with a scripted stand-in for the model.
+
+Desktop clients, holds of more than 300 seconds, clients that connect over HTTP, and systems other than Linux are not measured.
+The method and the raw logs are in [`spikes/held-call`](https://github.com/amir-gorji/mcpose/blob/main/spikes/held-call/README.md).
+
+## What to set [#set]
+
+- The default wait of 45 seconds fits all rows above but one: the Pi MCP client, called directly with its defaults, gives up at 30 seconds.
+- Set `defaults.holdWait` in the [policy file](/docs/v3/hold/policy-file/#defaults) below the timeout of your client, or raise the timeout of the client.
+- When approvals usually take minutes, a longer wait does not help most clients.
+  Use the loop.
