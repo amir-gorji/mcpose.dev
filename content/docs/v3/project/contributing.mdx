@@ -17,7 +17,9 @@ This is a pnpm + Turborepo monorepo.
 | `packages/audit` | The `@mcpose/audit` package: HMAC audit chain, Merkle `ReplayManifest`, sensitivity tiers. |
 | `packages/testing` | The `@mcpose/testing` package: runner-agnostic compliance assertions. |
 | `packages/policy`, `packages/consent` | Tool and prompt gates. |
+| `packages/dlp` | Detectors, result redaction, and the egress guard. |
 | `packages/otel` | OpenTelemetry adapter. |
+| `packages/hold` | Experimental and not released yet. |
 | `packages/store-redis`, `packages/store-postgres` | Persistent SSE event and session adapters. |
 | `examples/` | Runnable examples (type-checked in CI). |
 | `docs/adr/` | Architecture Decision Records. |
@@ -44,6 +46,7 @@ The install is workspace-aware and wires the local packages together via `worksp
 ## Common commands [#common-commands]
 
 All commands run from the repository root.
+[`AGENTS.md`](https://github.com/amir-gorji/mcpose/blob/main/AGENTS.md) in the library repository lists every check, the order to run them in, and what enforces each one.
 Turborepo caches results and only re-runs what changed.
 
 ```bash title="terminal" copy="commands"
@@ -79,7 +82,7 @@ The [security page](/docs/v3/project/security/) covers the trust model.
 
 ### Tests and types [#tests-and-types]
 
-- Every package type-checks clean with `pnpm ts:ci`.
+- Every package type-checks clean with `pnpm ts:ci` and passes the other checks in `AGENTS.md`.
 - Add or update tests under the package you change.
   The suite runs with vitest and uses `@mcpose/testing` for compliance assertions.
 - Do not weaken an existing audit assertion to make a test pass.
@@ -88,8 +91,8 @@ The [security page](/docs/v3/project/security/) covers the trust model.
 ## Writing a good change [#writing-a-good-change]
 
 - Keep pull requests focused on one concern.
-- Run `pnpm ts:ci` and `pnpm test` before pushing.
-  CI runs the same two checks, so a green local run means a green CI run.
+- Run the full chain of checks from [`AGENTS.md`](https://github.com/amir-gorji/mcpose/blob/main/AGENTS.md) before pushing.
+  The `pre-push` hook runs it for you, and CI runs the same commands and adds a secret scan and a dependency scan.
 - Update documentation alongside behavior changes.
   If you add or rename a public API, update the root `README.md` and the relevant package README.
 - Add an ADR when a decision is non-obvious or reverses a prior choice.
@@ -175,7 +178,7 @@ Before opening a documentation PR:
 ## Commit and PR style [#commit-and-pr-style]
 
 - Write commit messages in the imperative mood ("Add mTLS option", not "Added mTLS option").
-- Reference the issue number in the PR description when one exists.
+- Reference the issue number in the commit message and in the PR description.
 - The PR template lists the checklist the maintainer will review against.
 
 ## Reporting issues [#reporting-issues]

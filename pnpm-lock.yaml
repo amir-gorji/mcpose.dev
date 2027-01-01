@@ -37,29 +37,29 @@ importers:
         specifier: ^4.10.1
         version: 4.13.0(playwright-core@1.63.0)
       '@mcpose/audit':
-        specifier: 3.0.0
-        version: 3.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+        specifier: 3.2.0
+        version: 3.2.0(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
       '@mcpose/consent':
-        specifier: 1.0.0
-        version: 1.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+        specifier: 1.0.1
+        version: 1.0.1(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
       '@mcpose/dlp':
-        specifier: 0.1.0
-        version: 0.1.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+        specifier: 0.1.1
+        version: 0.1.1(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
       '@mcpose/otel':
-        specifier: 0.1.0
-        version: 0.1.0(@opentelemetry/api@1.9.0)(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+        specifier: 0.1.1
+        version: 0.1.1(@opentelemetry/api@1.9.0)(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
       '@mcpose/policy':
-        specifier: 1.0.0
-        version: 1.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+        specifier: 1.0.2
+        version: 1.0.2(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
       '@mcpose/store-postgres':
-        specifier: 0.1.0
-        version: 0.1.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(pg@8.16.3)
+        specifier: 0.1.1
+        version: 0.1.1(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(pg@8.16.3)
       '@mcpose/store-redis':
-        specifier: 0.1.0
-        version: 0.1.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(redis@5.11.0)
+        specifier: 0.1.1
+        version: 0.1.1(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(redis@5.11.0)
       '@mcpose/testing':
         specifier: 3.0.0
-        version: 3.0.0(@mcpose/audit@3.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))))(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+        version: 3.0.0(@mcpose/audit@3.2.0(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))))(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
       '@modelcontextprotocol/sdk':
         specifier: 1.27.1
         version: 1.27.1(zod@4.4.3)
@@ -91,8 +91,8 @@ importers:
         specifier: 16.3.0
         version: 16.3.0(@typescript-eslint/parser@8.66.0(eslint@9.39.5)(typescript@5.9.3))(eslint@9.39.5)(typescript@5.9.3)
       mcpose:
-        specifier: 3.0.0
-        version: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+        specifier: 3.2.0
+        version: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
       pagefind:
         specifier: 1.5.2
         version: 1.5.2
@@ -810,47 +810,47 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@mcpose/audit@3.0.0':
-    resolution: {integrity: sha512-jMK+pZMrchsJJefIZckY21vuA1ylXm0TbuPq8vQqVFLdRz+Q1aoFQp8jR+FnFnDuZFovQ9urdXPTx9CWcBNAcg==}
+  '@mcpose/audit@3.2.0':
+    resolution: {integrity: sha512-cLDMCh75PlCG7TR9y/pf27uPYydBjMYZid2McevsY8zaj90E1HrurSG0uC8ANpZc90vZSpm3jZpsjTy4ZzKthg==}
     engines: {node: '>=20'}
     peerDependencies:
       mcpose: '>=3.0.0 <4'
 
-  '@mcpose/consent@1.0.0':
-    resolution: {integrity: sha512-vBZBuKaInKc5cR9cYcRzuwJCWKbAlN0uFtmGh3ZUZkkIUx7KBngzSnEsXsCNzOXBKHzmkBl1gDJM/nM5qD7LFQ==}
+  '@mcpose/consent@1.0.1':
+    resolution: {integrity: sha512-RB/uBbIwFUeHtxh9LhviWTQmDBPedYqIL0tYiXWun9bvefpnSuQftKtNv15Q7Z918lL/jWAEmTxXokVJJJ8ZsA==}
     engines: {node: '>=20'}
     peerDependencies:
       mcpose: '>=3.0.0 <4'
 
-  '@mcpose/dlp@0.1.0':
-    resolution: {integrity: sha512-WwW8Cihzqgp1VEjlhNqhPQC5iQIMY2GVkX5nIlNd39c/XHLWK5D5hcUJrNc1V9boh96uJOkvxXfJWLtQaiK28g==}
+  '@mcpose/dlp@0.1.1':
+    resolution: {integrity: sha512-M/6mKwJ2GmVkAwiszKZ4jCUIYLJRHpQW8Gury9/nbIliV/agImTImQ0TfWH+Sq7nKQo94ljGRQdOnefuz4g77w==}
     engines: {node: '>=20'}
     peerDependencies:
       mcpose: '>=3.0.0 <4'
 
-  '@mcpose/otel@0.1.0':
-    resolution: {integrity: sha512-4OuMXHy2p0QdMK8a/UvtzSnzd6S76Je4g8S8rdBVgn1xYxPlKaDBIYcSmQVt2GaZtL3ym+HeNPWldnoxjVcn3A==}
+  '@mcpose/otel@0.1.1':
+    resolution: {integrity: sha512-HQ0urUZGGaxdQWMt5HqSugw9SS3Yy89IQhxd9FIHRQDCT8Npry8wP1EDivvsJbY3A+EI7Zp2laN0x46qboC63A==}
     engines: {node: '>=20'}
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
       mcpose: '>=3.0.0 <4'
 
-  '@mcpose/policy@1.0.0':
-    resolution: {integrity: sha512-sx1SbM3as4G9KjYj5leOJMEkNG0mmv0aifG9Y5ztbGm4DApA1oSznFVXDx0DkOBErzD8FjgmwaHvZHG3Gd5nqw==}
+  '@mcpose/policy@1.0.2':
+    resolution: {integrity: sha512-8r/cV7OvWqIsrEJ8P4yW4mdJVvH3rzsoM9OkMIx78vcCaoXCoZ86VDW9qvpiXUgdlQ6cVcmKCZA2FtcoGAXCwQ==}
     engines: {node: '>=20'}
     peerDependencies:
       mcpose: '>=3.0.0 <4'
 
-  '@mcpose/store-postgres@0.1.0':
-    resolution: {integrity: sha512-7wfl6ennDPCfhMSK7TNQz8Cgz8H57x5A1SZy9mmMcsyb1W99g4s7yUxJFgXANGXBEyXbbvE3Rok4Vxfb4Xy26A==}
+  '@mcpose/store-postgres@0.1.1':
+    resolution: {integrity: sha512-sjB3IOGSh/22jn31SVAya+vFbOwpf5HzqxE27AZVCRMcPBn3m5Aqz8W0dj2HBdkPVO/csCdXOxEwOQSwI7ZQJQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.17.0
       mcpose: '>=3.0.0 <4'
       pg: ^8.0.0 || ^9.0.0
 
-  '@mcpose/store-redis@0.1.0':
-    resolution: {integrity: sha512-8ZSUC/9da8UKHzbNiZKiYBWOm5WHG/6pZek42aPvNvpa9w8mpwNhCQbMwhxVqkNHuugjdJxYgeE3n23zDr5JiQ==}
+  '@mcpose/store-redis@0.1.1':
+    resolution: {integrity: sha512-H2R3ifUvVc64ry80WqgbtA4cWikUXb8eUqkR99rVaSl4i0ND1m6r0xkBO9oROZy1/QFM89XSBcwQ07v1QaF9nA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.17.0
@@ -2552,8 +2552,8 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  mcpose@3.0.0:
-    resolution: {integrity: sha512-0ZUU7N9iFqO0riSqfescyVpK3rRin0JujKeDO+OwZW4jLEAq0FBr2c/XiaoI+o/h8LuLk7/RA/OVMAoCsXCgng==}
+  mcpose@3.2.0:
+    resolution: {integrity: sha512-DBGYtAQ5Glk01RanCaVu5VYR/9t4qrwnhLhjZWDqglcfEp6KzqRUGDD3rW9FqGOUxoGR3qwKhTnQG4B3SwEvcw==}
     engines: {node: '>=20'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.17.0
@@ -4093,43 +4093,43 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@mcpose/audit@3.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
+  '@mcpose/audit@3.2.0(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
     dependencies:
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
 
-  '@mcpose/consent@1.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
+  '@mcpose/consent@1.0.1(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
     dependencies:
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
 
-  '@mcpose/dlp@0.1.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
+  '@mcpose/dlp@0.1.1(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
     dependencies:
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
 
-  '@mcpose/otel@0.1.0(@opentelemetry/api@1.9.0)(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
+  '@mcpose/otel@0.1.1(@opentelemetry/api@1.9.0)(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
     dependencies:
       '@opentelemetry/api': 1.9.0
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
 
-  '@mcpose/policy@1.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
+  '@mcpose/policy@1.0.2(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
     dependencies:
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
 
-  '@mcpose/store-postgres@0.1.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(pg@8.16.3)':
+  '@mcpose/store-postgres@0.1.1(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(pg@8.16.3)':
     dependencies:
       '@modelcontextprotocol/sdk': 1.27.1(zod@4.4.3)
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
       pg: 8.16.3
 
-  '@mcpose/store-redis@0.1.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(redis@5.11.0)':
+  '@mcpose/store-redis@0.1.1(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))(redis@5.11.0)':
     dependencies:
       '@modelcontextprotocol/sdk': 1.27.1(zod@4.4.3)
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
       redis: 5.11.0
 
-  '@mcpose/testing@3.0.0(@mcpose/audit@3.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))))(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
+  '@mcpose/testing@3.0.0(@mcpose/audit@3.2.0(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))))(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))':
     dependencies:
-      '@mcpose/audit': 3.0.0(mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
-      mcpose: 3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
+      '@mcpose/audit': 3.2.0(mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)))
+      mcpose: 3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3))
 
   '@mdx-js/mdx@3.1.1':
     dependencies:
@@ -5979,7 +5979,7 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  mcpose@3.0.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)):
+  mcpose@3.2.0(@modelcontextprotocol/sdk@1.27.1(zod@4.4.3)):
     dependencies:
       '@modelcontextprotocol/sdk': 1.27.1(zod@4.4.3)
 

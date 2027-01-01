@@ -1,0 +1,144 @@
+---
+title: "Allowed tools"
+description: "Run a closed proxy: only the tools you list exist for the client."
+---
+
+Set `allowedTools`, and only the tools you list exist for the client.
+Every other tool is left out of `tools/list` and refused when it is called, whatever the upstream adds later.
+This is the recommended way to run mcpose.
+
+<Note kicker="Warning · needs mcpose 3.2.0 or newer">Versions before 3.2.0 ignore `allowedTools` without an error, so every tool stays open. Upgrade `mcpose` first, check the installed version with `npm ls mcpose`, and only then rely on the option.</Note>
+
+A type check catches an older version, because its types do not have the option.
+Running with `tsx` or as plain JavaScript does not check types, so there nothing tells you.
+
+## Why a list of what to allow [#why]
+
+Without `allowedTools`, every tool that nobody hid is offered and forwarded.
+That includes a tool the upstream adds next month, after you reviewed its catalog.
+`hiddenTools` lists what to block, so it is always behind the catalog.
+`allowedTools` lists what you reviewed, so a new tool stays out until you add it.
+
+**The next major is closed by default.**
+In 3.x, leaving the option out still means that every tool is open.
+In the next major, only listed tools will exist for the client.
+A proxy that sets `allowedTools` today already runs that way.
+
+## Set the list [#set-the-list]
+
+```ts title="closed-proxy.ts" check
+import { createBackendClient, startProxy } from 'mcpose';
+
+const backend = await createBackendClient({
+  command: 'node',
+  args: ['/path/to/backend-server.mjs'],
+});
+
+await startProxy(backend, {
+  name: 'closed-proxy',
+  allowedTools: ['search', 'get_issue'],
+});
+```
+
+An empty list allows nothing.
+The option works the same way in `startProxy`, `startHttpProxy`, and `createProxyServer`.
+
+A tool that is not allowed is treated as a hidden tool:
+
+| Way to the tool | What happens |
+| --- | --- |
+| `tools/list` | The tool is absent, on every page. The list is filtered before and after `listToolsMiddleware`, which can neither see it nor add it back. |
+| Direct call | Refused with `TOOL_HIDDEN`. The upstream is not called, and audit records the refusal. |
+| `passThroughTools` | Checked first, so pass-through cannot open a tool. |
+| `localTools` | The same rule applies to a tool that the proxy serves itself. |
+| Middleware that re-routes a call | Checked again on the tool that is about to run. |
+
+A name that no upstream has gets the same answer, so a refusal does not tell a client what exists.
+
+## Names and groups [#names]
+
+Names are compared exactly, and they are the names the client sees.
+In a [mesh](/docs/v3/concepts/mesh/) that is the name with the backend key, such as `crm__lookup`.
+`*` is not a wildcard, and a name that contains one stops the proxy from starting.
+
+To allow a group, pass a function instead of a list.
+It has to be synchronous and return `true` for a tool that is allowed.
+A function that throws, or returns anything that is not a boolean, refuses the tool.
+
+```ts title="allow-group.ts" check
+import type { ProxyOptions } from 'mcpose';
+
+export const options = {
+  name: 'workspace-gateway',
+  allowedTools: (name) =>
+    name === 'crm__lookup' || name.startsWith('docs__'),
+} satisfies ProxyOptions;
+```
+
+A group such as `docs__` also allows what that backend adds later, so prefer a list where you can.
+
+## Dispatcher tools [#dispatchers]
+
+Some upstreams have a dispatcher: one tool that takes the name of the real tool as an argument.
+A plain list that names the dispatcher allows every target behind it, because the proxy cannot know which argument holds the name.
+`dispatcherAwareAllow` is told, and checks the target too:
+
+```ts title="allow-dispatcher.ts" check
+import { dispatcherAwareAllow } from 'mcpose';
+import type { ProxyOptions } from 'mcpose';
+
+export const options = {
+  name: 'issues-proxy',
+  allowedTools: dispatcherAwareAllow({
+    tools: ['search_issues', 'get_issue'],
+    dispatchers: ['execute_tool'],
+    argPath: 'name',
+  }),
+} satisfies ProxyOptions;
+```
+
+Here `execute_tool({ name: 'get_issue' })` is forwarded, and `execute_tool({ name: 'delete_issue' })` is refused.
+A call is also refused when its target is missing, is not a string, or is itself a dispatcher.
+In a mesh, the target is compared as the argument spells it, which is the upstream's own name without the backend key.
+
+## Together with hiddenTools [#with-hidden-tools]
+
+When both options are set, a tool must be allowed and not hidden.
+Use `hiddenTools` to switch one allowed tool off for a while.
+Put a tool in both options when your middleware has to reach it and the client must not call it.
+
+## What stops the proxy from starting [#construction-errors]
+
+Each of these would allow nothing, or everything, where the author meant something else, so each throws with a message that names the value:
+
+- a bare string instead of an array;
+- an empty or blank name, or a name with `*` in it;
+- a value that is neither an array nor a function;
+- an explicit `allowedTools: undefined`, which is what a misspelled configuration key gives.
+
+An allowed name that matches no listed tool is reported once through `onError`, after a client has read a complete list.
+`onError` is an option of `ProxyOptions`, and it defaults to `console.error`.
+`startHttpProxy` uses `HttpProxyOptions.onError` instead when that is set.
+
+## What it does not do [#limits]
+
+- It matches names, not behaviour: an upstream that changes what an allowed tool does is outside its reach.
+- It does not decide who may call a tool. Use [`@mcpose/policy`](/docs/v3/packages/policy/) for that.
+- It does not cover prompts or resources. Resources have `hiddenResources`, and prompts cannot be hidden in 3.x.
+
+The decision and its alternatives are in [ADR-0027](/docs/v3/project/adrs/#adr-0027).
+
+## Next steps [#next]
+
+<LinkCards>
+  <LinkCard
+    href="/docs/v3/migration/upgrade-to-3-2/"
+    title="Upgrade to 3.2.0 →"
+    body="The order to upgrade in, and the configurations that stop working."
+  />
+  <LinkCard
+    href="/docs/v3/packages/policy/"
+    title="@mcpose/policy →"
+    body="Decide which caller may use which of the allowed tools."
+  />
+</LinkCards>

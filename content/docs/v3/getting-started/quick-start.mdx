@@ -27,7 +27,7 @@ npm install @mcpose/audit
 
 ## Wrap a server [#wrap]
 
-Connect to the upstream, define middleware, start the proxy.
+Connect to the upstream, define middleware, list the tools that may exist for the client, start the proxy.
 Middleware follows the onion model: each layer runs before *and* after the inner pipeline.
 
 ```ts title="proxy.ts" copy="strip-line-comments" check
@@ -51,9 +51,15 @@ const logging: ToolMiddleware = async (req, next) => {
 // 3 · Start the proxy on stdio
 await startProxy(backend, {
   name: 'my-proxy',
+  allowedTools: ['search', 'get_issue'],
   toolMiddleware: [logging],
 });
 ```
+
+Replace `search` and `get_issue` with the names of the upstream tools you want to offer.
+Every other tool is hidden, and `[]` allows nothing.
+
+<Note kicker="Warning · do not leave allowedTools out">Without `allowedTools`, every tool that nobody hid is offered and forwarded, also one that the upstream adds later. The option needs `mcpose` 3.2.0 or newer: earlier versions ignore it without an error. The next major is closed by default. See [Allowed tools](/docs/v3/concepts/allowed-tools/).</Note>
 
 <Note kicker="Note · Middleware order">Middleware arrays use **response-processing order**: the first element processes the response first. Put gates and transformers first and observers last. With `toolMiddleware: [policyMW, transformMW, auditMW]`, audit records refused calls and sees the transformed response.</Note>
 
@@ -84,15 +90,20 @@ For each tool or resource, the proxy picks one of three paths:
 
 | Path | Option | Behavior |
 | --- | --- | --- |
-| Hidden | hiddenTools | Omitted from lists; rejected with `TOOL_HIDDEN` at call time; audit still records the attempt. |
-| Pass-through | passThroughTools | Forwarded raw; transformers skipped, wrapped observers still run. |
-| Middleware | everything else | Routed through the full `toolMiddleware` pipeline. |
+| Hidden | not on `allowedTools`, or on `hiddenTools` / `hiddenResources` | Omitted from lists; rejected with `TOOL_HIDDEN` or `RESOURCE_HIDDEN` at call time; audit still records a refused tool call. |
+| Pass-through | `passThroughTools` / `passThroughResources` | Forwarded raw; transformers skipped, wrapped observers still run. |
+| Middleware | everything else | Routed through the full `toolMiddleware` or `resourceMiddleware` pipeline. |
 
-Hidden beats pass-through: a tool listed in both stays hidden.
+Hidden beats pass-through: a tool that is not allowed, or that is listed in both `hiddenTools` and `passThroughTools`, stays hidden.
 
 ## Next steps [#next]
 
 <LinkCards>
+  <LinkCard
+    href="/docs/v3/concepts/allowed-tools/"
+    title="Allowed tools →"
+    body="Groups, dispatcher tools, and what stops a closed proxy from starting."
+  />
   <LinkCard
     href="/docs/v3/concepts/middleware-model/"
     title="Middleware model →"

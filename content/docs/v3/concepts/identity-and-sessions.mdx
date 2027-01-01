@@ -72,6 +72,8 @@ export function authenticatedSessions(
 ```
 
 False or a thrown error rejects the request with HTTP 401.
+Since 3.2.0, `startHttpProxy` reports a startup warning through `onError` when `resolveIdentity` is set without `validateSession`.
+Without it, a session id alone carries the identity until the session ends, even after the credential was revoked.
 The host must validate credentials and their expiry; mcpose does not supply a JWT verifier.
 
 ## Credential header stripping [#credential-headers]
@@ -102,7 +104,8 @@ That is why the audit recipe wires `onSessionClosed` to `auditHandle.closeSessio
 
 stdio has no session concept in core.
 The stdio transport is a process-local pipe, so there is no `mcp-session-id`, no TTL, and no `onSessionClosed`.
-On stdio, a session is an audit-only boundary: the concept that groups audit events and produces one replay manifest on close.
+Audit events recorded over stdio are therefore not chained: each one carries position 0, and no replay manifest is produced.
+A call budget does not count them either, because there is no session to count under.
 Identity resolution is HTTP-only too: `resolveIdentity` and `validateSession` live on `HttpProxyOptions`, and `ProxyOptions` has no equivalent.
 
 ## Session resume [#resume]
@@ -156,7 +159,7 @@ Both are HTTP/SSE only: in stdio mode they are ignored, because the upstream is 
   <LinkCard
     href="/docs/v3/concepts/proxy-model/"
     title="Proxy model →"
-    body="How mcpose mirrors the upstream MCP surface."
+    body="How mcpose relays tools, prompts, and resources."
   />
   <LinkCard
     href="/docs/v3/packages/audit/"

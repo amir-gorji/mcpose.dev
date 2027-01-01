@@ -18,7 +18,7 @@ It verifies internal consistency, Merkle-proof validity, PII redaction, and dele
 
 These assertions are keyless: they verify that an audit artifact is internally consistent without requiring signing secrets.
 They prove structural integrity, but do not prove cryptographic authenticity against an adversary who rewrote the entire log.
-To prove authenticity, use `verifyAuditChain` and `verifyManifestSignature` from `@mcpose/audit`.
+To prove authenticity, use `verifyAuditChain` and `verifyManifestSignature` from `@mcpose/audit`, and `verifyEventPayloads` for the stored payloads.
 
 ## Installation
 
@@ -31,7 +31,7 @@ Peers: `mcpose >= 3.0.0 < 4`, `@mcpose/audit >= 3.0.0 < 4`.
 ## Available Assertions
 
 - `assertAuditChainIntegrity(events)`: Throws if the chain is empty, has duplicate hashes, or non-sequential replay manifest positions.
-- `assertReplayManifestValid(events, manifest)`: Recomputes the Merkle root from the events and verifies each proof against the manifest root.
+- `assertReplayManifestValid(events, manifest)`: Recomputes the Merkle root from the events verifies each proof against the manifest root, and compares the number of events with `eventCount`.
 - `assertPiiRedacted(event, patterns)`: Asserts no plaintext field matches forbidden patterns; structurally verifies high-tier encrypted payloads.
 - `assertDelegationHonored(event)`: Allows an absent or empty chain; otherwise requires nonempty, distinct hop subjects and rejects a chain containing the event's own subject.
   This is structural continuity, not proof of signatures or chronology.

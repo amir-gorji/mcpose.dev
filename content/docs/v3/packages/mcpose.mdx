@@ -1,16 +1,16 @@
 ---
 title: "mcpose"
-description: "Released v3 proxy API: middleware, mesh, local tools, identity, and transports."
+description: "Released v3 proxy API: allowed tools, middleware, mesh, local tools, identity, and transports."
 ---
 
-`mcpose@3.0.0` connects MCP clients to one upstream or a named mesh of upstreams.
+`mcpose@3.2.0` connects MCP clients to one upstream or a named mesh of upstreams.
 Add behavior through tool, resource, prompt, and tool-list middleware.
 Requires Node.js 20+ and `@modelcontextprotocol/sdk ^1.17.0`; ships ESM and TypeScript types.
 
 ## Install [#install]
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0
 ```
 
 ## Quick start [#quick-start]
@@ -24,8 +24,16 @@ const logging: ToolMiddleware = async (req, next) => {
   console.error(`Calling ${req.params.name}`);
   return next(req);
 };
-await startProxy(backend, { name: 'my-proxy', toolMiddleware: [logging] });
+await startProxy(backend, {
+  name: 'my-proxy',
+  allowedTools: ['search', 'get_issue'],
+  toolMiddleware: [logging],
+});
 ```
+
+Set `allowedTools` on every proxy: without it, every tool that nobody hid is open.
+Versions before 3.2.0 ignore the option without an error.
+See [Allowed tools](/docs/v3/concepts/allowed-tools/).
 
 `name` is required and must not be blank.
 `version` is optional and defaults to the installed mcpose version.
@@ -43,9 +51,10 @@ Both identify the proxy in `initialize`, request context, audit events, and mani
 | `markPassThroughObserver(mw)` | Returns a wrapper that still observes pass-through tool calls. |
 | `createProxyContext(overrides?)` | Creates a context with a fresh request ID unless provided. |
 | `rejectionMcpError(reason, code, message)` | Builds an SDK `McpError` with `data.rejectionReason`. |
-| `createInMemoryEventStore(maxEvents?)` | Creates an SSE replay store; shared cap defaults to 1,000 events. |
+| `createInMemoryEventStore(maxEvents?)` | Creates an SSE replay store; shared cap defaults to 1,000 events. A negative or `NaN` cap throws. |
 | `hasToolContent(result)` | Narrows compatibility results to the content-block form. |
 | `mapToolResult(result, handlers)` | Explicitly maps text, other blocks, and structured content. |
+| `dispatcherAwareAllow(options)` | Builds an allowed-tool predicate that also checks dispatcher arguments. |
 | `dispatcherAwareBlock(options)` | Builds a hidden-tool predicate that also checks dispatcher arguments. |
 | `sanitizeToolDescriptions(options?)` | Sanitizes descriptions in the tool catalog. |
 | `outboundDelegationChain(ctx)` | Returns prior hops followed by the resolved caller. |
@@ -70,15 +79,20 @@ See the [OAuth recipe](/docs/v3/recipes/oauth-upstream/) for the browser callbac
 | `toolMiddleware` | Wraps `tools/call`, including local tools. |
 | `resourceMiddleware` | Wraps `resources/read`. |
 | `promptMiddleware` | Wraps `prompts/get`, including unroutable mesh rejections. |
-| `listToolsMiddleware` | Rewrites `tools/list`; hidden filtering runs before and after it. |
-| `hiddenTools` | Exact-name array or `(name, args) => boolean`; list calls supply `undefined` arguments. |
-| `hiddenResources` | Exact public resource URIs to hide and reject. |
+| `listToolsMiddleware` | Rewrites `tools/list`; `allowedTools` and `hiddenTools` are applied before and after it. |
+| `allowedTools` | Exact-name array or `(name, args) => boolean`. Any other tool is absent from lists and refused. Needs 3.2.0. |
+| `hiddenTools` | Exact-name array or `(name, args) => boolean`; list calls supply `undefined` arguments. With `allowedTools` set, a tool must be allowed and not hidden. |
+| `hiddenResources` | Public resource URIs to hide and reject, compared after RFC 3986 normalization. |
 | `passThroughTools` | Skips transformers and gates, but keeps marked observers. Hidden tools still reject. |
 | `passThroughResources` | Skips the resource middleware pipeline. |
 | `localTools` | `{ tool, handler }` entries served inside the complete tool pipeline. |
 | `stripRequestMeta` | Defaults to `true`; strips client `_meta` before middleware. |
 | `stripResultMeta` | Defaults to `true`; strips upstream top-level `_meta` before middleware sees results. |
 | `onTelemetry` | Receives tool outcomes and mesh degradation events; sink failures do not fail calls. |
+| `onError` | Receives configuration problems that show only while the proxy runs, such as an allowed name that matches no listed tool. Defaults to `console.error`. |
+
+The list options must be arrays of non-empty strings.
+A bare string, an empty entry, or any other value throws when the proxy is constructed.
 
 All four middleware arrays use response-processing order: first innermost, last outermost.
 For example, `[redact, audit.middleware]` lets audit observe the transformed response.
@@ -92,6 +106,7 @@ import type { ProxyOptions } from 'mcpose';
 
 export const options = {
   name: 'workspace-proxy',
+  allowedTools: ['health', 'search'],
   localTools: [{
     tool: { name: 'health', description: 'Proxy health', inputSchema: { type: 'object' } },
     handler: async () => ({ content: [{ type: 'text', text: 'ok' }] }),
@@ -99,7 +114,7 @@ export const options = {
 } satisfies ProxyOptions;
 ```
 
-Hidden tools take precedence over local tools; local tools shadow matching upstream names.
+A local tool must be allowed like any other, and hidden tools take precedence over local tools; local tools shadow matching upstream names.
 Duplicate local names throw at construction.
 Local tools are listed only on the first catalog page, always run the full pipeline, and advertise the tools capability even when the upstream has none.
 
@@ -119,6 +134,7 @@ Catalog rewriting is separate from call authorization.
 `ProxyContext` carries `requestId`, `transport`, optional `sessionId`, sanitized `headers`, `signal`, resolved `identity`, `delegatedFrom`, `proxy`, and `policy`.
 `ProxyIdentity` is `{ name, version }` provenance, not a caller or delegation hop.
 `PolicyDecision` records `{ decision: 'allow' | 'deny', ruleId?, reason? }`; core does not evaluate policy.
+`@mcpose/audit` records the `ruleId` on the event.
 
 `Identity` contains `sub`, `type` (`human`, `agent`, or `service`), optional `displayName`, `roles`, `claims`, `resolvedAt`, and `source` (`jwt`, `mtls`, `apikey`, or `custom`).
 Only the host-resolved identity authorizes access; wire delegation entries have empty roles and claims.
@@ -130,7 +146,7 @@ See [identity and sessions](/docs/v3/concepts/identity-and-sessions/).
 import { createBackendClient, startHttpProxy } from 'mcpose';
 
 const backend = await createBackendClient({ command: 'node', args: ['./server.mjs'] });
-const server = await startHttpProxy(backend, { name: 'http-gateway' }, {
+const server = await startHttpProxy(backend, { name: 'http-gateway', allowedTools: ['search'] }, {
   host: '127.0.0.1',
   port: 3000,
   path: '/mcp',
@@ -147,9 +163,9 @@ const server = await startHttpProxy(backend, { name: 'http-gateway' }, {
 | `maxSessions` | 1,000; excess sessions return HTTP 503. `0` denies all; `Infinity` disables the cap. |
 | `sessionTtlMs` | 30 minutes; `Infinity` disables expiry. Finite values cannot exceed Node's timer limit. |
 | `resolveIdentity(req)` | Authenticates once per new session; a throw returns HTTP 401. |
-| `validateSession(req, session)` | Rechecks routed requests; false or throw returns HTTP 401. |
+| `validateSession(req, session)` | Rechecks routed requests; false or throw returns HTTP 401. Setting `resolveIdentity` without it reports a startup warning. |
 | `onRequest(req, res)` | Runs before MCP handling; return false after writing your own rejection. |
-| `onError(error)` | Reports request, authentication, and teardown failures. |
+| `onError(error)` | Reports startup warnings, and request, authentication, and teardown failures. Defaults to `ProxyOptions.onError`, then `console.error`. |
 | `tlsOptions` | Node HTTPS options for server TLS and mutual TLS. |
 | `eventStore` | In-memory replay by default; `null` disables replay. |
 | `sessionRegistry` | Optional shared session records; pair with a persistent event store. |
@@ -172,6 +188,6 @@ See [transform responses](/docs/v3/recipes/transform-responses/) for a checked e
 
 ## mcpose/testing [#testing]
 
-The core subpath exports `createMockBackendClient` and `runToolMiddleware` for proxy and pipeline tests.
+The core subpath exports `createMockBackendClient`, `runToolMiddleware`, `runListToolsMiddleware`, and `runResourceMiddleware` for proxy and pipeline tests.
 The separate [@mcpose/testing](/docs/v3/packages/testing/) package checks audit evidence.
 They are different entry points with different responsibilities.

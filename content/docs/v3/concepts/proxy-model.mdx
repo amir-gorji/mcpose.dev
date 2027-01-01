@@ -1,13 +1,13 @@
 ---
 title: "Proxy model"
-description: "How mcpose mirrors the upstream MCP surface."
+description: "How mcpose relays tools, prompts, and resources between a client and an upstream."
 ---
 
 mcpose is a transparent proxy between a client and an upstream MCP server.
 The client sees a normal MCP server.
 The upstream sees a normal MCP client.
 Nothing upstream changes: mcpose never modifies the upstream, and the upstream never needs to know mcpose exists.
-Instead, mcpose mirrors the upstream MCP surface and routes supported calls through its pipeline.
+Instead, mcpose relays the upstream's tools, prompts, and resources, and routes the calls through its pipeline.
 
 ## How it fits together [#how-it-fits]
 
@@ -27,16 +27,20 @@ For each supported tool or resource, the proxy picks one of three routing paths:
 
 | Path | Option | Behavior |
 |---|---|---|
-| **Hidden** | `hiddenTools` / `hiddenResources` | Omitted from list responses; rejected with `TOOL_HIDDEN` / `RESOURCE_HIDDEN` at call time. |
+| **Hidden** | not on `allowedTools`, or on `hiddenTools` / `hiddenResources` | Omitted from list responses; rejected with `TOOL_HIDDEN` / `RESOURCE_HIDDEN` at call time. |
 | **Pass-through** | `passThroughTools` / `passThroughResources` | Forwarded raw to the upstream; transforming middleware is skipped. Marked observers still run for tools; pass-through resources skip their pipeline. |
 | **Middleware** | everything else | Routed through the full `toolMiddleware` / `resourceMiddleware` pipeline. |
+
+Set `allowedTools`: only the tools you list then exist for the client, whatever the upstream adds later.
+Without it, every tool that nobody hid is open, and versions before 3.2.0 ignore the option without an error.
+See [Allowed tools](/docs/v3/concepts/allowed-tools/).
 
 Hidden beats pass-through: a tool listed in both `hiddenTools` and `passThroughTools` stays hidden.
 Hidden filtering cannot be bypassed by a pass-through list.
 Policy and consent middleware are skipped for pass-through tools, so do not exempt tools that require those gates.
 
-For hidden tools, the rejection is thrown inside the middleware pipeline, not before it.
-Middleware such as audit observes the rejected call and records an `outcome: 'rejected'` event.
+For hidden tools and resources, the rejection is thrown inside the middleware pipeline, not before it.
+Tool middleware such as audit observes the rejected call and records an `outcome: 'rejected'` event, and `resourceMiddleware` sees a refused read.
 The upstream is never called.
 
 Pass-through skips transforming middleware only.
@@ -47,22 +51,43 @@ The middleware returned by `createAuditMiddleware` is already wrapped, so pass-t
 
 Every supported call passes through the same lifecycle:
 
-1. The client sends `initialize`, and the proxy negotiates with the upstream.
-2. Advertised capabilities are mirrored from the upstream server.
+1. The proxy connects to the upstream before it serves anyone, and the client then sends `initialize` to the proxy.
+2. The proxy advertises the upstream's tools, prompts, and resources, and no capability that it does not relay.
 3. The proxy resolves identity: once per session on HTTP, then stamped on every `ProxyContext` in that session.
 4. Visibility filtering decides the routing path: hidden, pass-through, or middleware.
 5. The pipeline runs: each middleware layer enters, the upstream call happens, and layers exit in reverse order.
-6. The response flows back to the client.
-7. Telemetry fires and the audit trail records the call.
+6. Audit, as the outermost layer, records the call when it has returned or was refused, and tool-call telemetry fires.
+7. The response flows back to the client.
 
 ## Semantics preserved [#semantics]
 
-The proxy preserves core request semantics end to end:
+The proxy preserves these request semantics end to end:
 
-- Abort signals are forwarded to upstream tool, resource, and prompt calls.
+- Cancellation is forwarded to upstream tool, resource, and prompt calls.
 - Upstream progress updates are relayed back to the client.
 - List-changed notifications are advertised and fanned out when the upstream supports them.
-- `list_tools` responses can be transformed through `listToolsMiddleware` without weakening local `hiddenTools` guarantees, because hidden filtering is applied both before and after the middleware.
+- `list_tools` responses can be transformed through `listToolsMiddleware` without weakening `allowedTools` or `hiddenTools`, because the filtering is applied both before and after the middleware.
+
+## What is not relayed [#relays]
+
+mcpose does not relay everything that MCP defines.
+These parts do not pass through:
+
+- resource templates, resource subscriptions, and resource-updated notifications;
+- completion, log messages, and tasks;
+- requests from the upstream to the client: sampling, elicitation, and roots;
+- the `instructions` that an upstream sends with `initialize`.
+
+The proxy does not advertise them, so a client is not offered one.
+The full table is in the [core README](https://github.com/amir-gorji/mcpose/blob/v3.2.0/packages/core/README.md#what-the-proxy-relays).
+
+## Protocol revisions [#protocol-revisions]
+
+mcpose 3.x speaks the MCP revisions that the first major of the official SDK serves, up to 2025-11-25.
+The installed `@modelcontextprotocol/sdk` sets the limit: 2025-11-25 needs 1.24.1 or newer.
+A client that can negotiate down works.
+A client or an upstream that speaks only 2026-07-28 cannot be connected.
+The reasons are in [ADR-0028](/docs/v3/project/adrs/#adr-0028).
 
 ## V3 surfaces
 
@@ -73,16 +98,21 @@ Request and upstream result metadata are stripped by default, with explicit opt-
 
 ## Transport contrast [#transport]
 
-The proxy surface is identical on both transports; only the entry point differs:
+Routing and middleware are the same on both transports; sessions and identity exist on HTTP only:
 
 - **stdio**: `startProxy()` connects to an upstream spawned as a child process via `createBackendClient({ command, args })`.
-  Core has no HTTP session lifecycle on stdio; an audit session boundary must be managed by the host.
+  There is no session on stdio, so there is no identity resolution, no call budget, no audit chain, and no replay manifest.
 - **HTTP/SSE**: `startHttpProxy()` serves remote clients with stateful sessions, each mapping 1:1 to an `mcp-session-id` lifetime.
   It adds per-session identity resolution through `resolveIdentity`, `validateSession` re-checks, mTLS via `tlsOptions`, and SSE reconnect replay through the event store.
 
 ## Next steps [#next]
 
 <LinkCards>
+  <LinkCard
+    href="/docs/v3/concepts/allowed-tools/"
+    title="Allowed tools →"
+    body="Run a closed proxy: only the tools you list exist for the client."
+  />
   <LinkCard
     href="/docs/v3/concepts/middleware-model/"
     title="Middleware model →"

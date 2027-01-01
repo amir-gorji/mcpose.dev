@@ -4,13 +4,15 @@ description: "Keep raw PII out of audit logs with middleware ordering."
 ---
 
 This recipe is one worked example of middleware composition: a transformer inside an observer.
-The scenario is a financial MCP server where every Elasticsearch tool response must be scrubbed of PII before it reaches the client or the audit trail.
+The scenario is a financial MCP server where every Elasticsearch tool response must be scrubbed of the PII its patterns describe before it reaches the client or the audit trail.
 Two middleware layers sit in front of the upstream: one redacts the response, the other records it in a tamper-evident audit trail.
 Policy and consent gates compose the same way; see the [capability map](/docs/v3/getting-started/introduction/#problems) for the rest.
 
 ## The recipe [#recipe]
 
 The compact form wires a PII redaction middleware ahead of the audit middleware from `@mcpose/audit`.
+This recipe writes its own patterns to show how a middleware is built.
+For detectors that are maintained for you, use [`@mcpose/dlp`](/docs/v3/packages/dlp/), which ships this middleware ready-made.
 The PII patterns come from the runnable example, covering social security style IDs, passport-style codes, card numbers, and email addresses.
 
 The excerpt assumes a connected `backend`, an authenticating `extractJwt` resolver, and your `auditLog` and `manifestStore` persistence adapters.
@@ -52,12 +54,15 @@ const auditHandle = createAuditMiddleware({
 // 3 · Wire it together: PII first, audit second
 await startHttpProxy(backend, {
   name: 'pii-gateway',
+  allowedTools: ['search', 'transfer'],
   toolMiddleware: [
     createPiiMiddleware(PII_PATTERNS), // PII first
     auditHandle.middleware,           // audit sees clean data
   ],
 }, {
   resolveIdentity: extractJwt,
+  // On every later request: the token is still valid and names the same caller.
+  validateSession: async (req, { identity }) => (await extractJwt(req)).sub === identity?.sub,
   onSessionClosed: (id) => auditHandle.closeSession(id),
 });
 ```
@@ -79,7 +84,7 @@ The [Middleware model](/docs/v3/concepts/middleware-model/) explains the full on
 `createSensitivityResolver` maps tool names to sensitivity tiers that decide how an audit event stores its payloads.
 
 - `search` resolves to `'medium'`: the event keeps plaintext `inputRaw` and `outputRaw`, and `assertPiiRedacted` requires that no PII pattern matches them.
-- `transfer` resolves to `'high'`: the event is structurally encrypted, with `inputEncrypted` and `outputEncrypted` in place of the plaintext payloads.
+- `transfer` resolves to `'high'`: the payloads are encrypted, with `inputEncrypted` and `outputEncrypted` in place of the plaintext payloads.
 - Any tool missing from the map resolves to `'high'` too, so a new or unmapped tool fails closed to encryption instead of leaking plaintext.
 
 The resolver fails closed even on bad map values: anything that is not a known tier resolves to `'high'`.
@@ -89,6 +94,7 @@ The runnable example adds `get_balance: 'low'` for read-only lookups.
 
 `resolveIdentity` runs once when an HTTP session is established, and the resolved `Identity` is stamped on every `ProxyContext` in that session.
 Errors from `resolveIdentity` abort the session with HTTP 401.
+`validateSession` checks each later request, so a session id alone does not carry the identity.
 `onSessionClosed` wires session teardown into the audit layer: `auditHandle.closeSession(id)` finalizes the session's event chain and flushes its signed replay manifest.
 Miss the hook and the manifest is never closed.
 See [Identity and sessions](/docs/v3/concepts/identity-and-sessions/) for the full model.
@@ -118,7 +124,8 @@ The assertions are deliberately keyless: the signing secret is never available t
 
 ## Run the example [#run]
 
-The full runnable example is `examples/pii-redaction-audit.ts` in the mcpose repository, started with `npx tsx pii-redaction-audit.ts`.
+The full runnable example is [`examples/pii-redaction-audit.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/pii-redaction-audit.ts) in the mcpose repository.
+Run `pnpm install` and `pnpm build` once, then `pnpm --filter mcpose-examples pii-redaction-audit`.
 
 <Note kicker="Note · Upstream required">The example proxies a real upstream MCP server.
 Set `UPSTREAM_URL` to an HTTP/SSE endpoint (the default is `http://localhost:9000/mcp`) or switch `createBackendClient` to a stdio command, and set `AUDIT_SECRET` to a real secret.

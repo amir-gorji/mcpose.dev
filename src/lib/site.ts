@@ -7,15 +7,15 @@ export const PUBLISHED_V2 = {
 } as const;
 
 export const PUBLISHED_V3 = {
-  core: '3.0.0',
-  policy: '1.0.0',
-  consent: '1.0.0',
-  dlp: '0.1.0',
-  audit: '3.0.0',
+  core: '3.2.0',
+  policy: '1.0.2',
+  consent: '1.0.1',
+  dlp: '0.1.1',
+  audit: '3.2.0',
   testing: '3.0.0',
-  otel: '0.1.0',
-  storeRedis: '0.1.0',
-  storePostgres: '0.1.0',
+  otel: '0.1.1',
+  storeRedis: '0.1.1',
+  storePostgres: '0.1.1',
 } as const;
 
 export const SITE = {

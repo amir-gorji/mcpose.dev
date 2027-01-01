@@ -1,6 +1,6 @@
 ---
 title: "Changelog"
-description: "What is published, what is merged but unreleased, and what upgrading does to archives written under an older audit format."
+description: "The last v2 releases, and what upgrading to v3 does to archives written under an older audit format."
 ---
 
 This page answers two questions: **what version am I on**, and **what happens to audit archives written under an older version if I upgrade**.
@@ -9,7 +9,7 @@ An audit format change means chains written under the old format stop verifying 
 
 The canonical file is [`CHANGELOG.md`](https://github.com/amir-gorji/mcpose/blob/main/CHANGELOG.md) in the repository.
 
-## Published on npm [#published]
+## The last v2 versions [#published]
 
 | Package | Version | Audit format |
 |---|---|---|
@@ -17,18 +17,16 @@ The canonical file is [`CHANGELOG.md`](https://github.com/amir-gorji/mcpose/blob
 | `@mcpose/audit` | 2.0.3 | v1 |
 | `@mcpose/testing` | 2.0.3 | v1 |
 
-These are the versions `npm install` gives you today.
+`npm install mcpose` gives you v3 today; install these with `npm install mcpose@2 @mcpose/audit@2`.
+The [v3 changelog](/docs/v3/project/changelog/) lists the current versions.
 
-## Unreleased [#unreleased]
+## Released in v3 [#unreleased]
 
-<Note kicker="Note · merged, not published">
-Everything in this section is on `main` and is **not** installable from npm.
-Several docs pages describe this code because it is the current shape of the project; each of those pages carries a fence saying so.
-</Note>
+These changes came after the last v2 version and shipped with 3.0.0.
 
 - **`@mcpose/audit` 3.0.0 — audit format v2.** Breaking. Canonical preimages, a signature covering the whole manifest rather than only the Merkle root, domain-separated Merkle leaves and nodes, `keyId` no longer derived as `SHA256(secret)`, and ciphertext keys bound to session, position, and event with AES-GCM AAD. Adds the keyed verifiers `verifyAuditChain` and `verifyManifestSignature`. See [ADR-0004](/docs/v2/project/adrs/).
 - **`@mcpose/testing` 3.0.0 — strengthened assertions.** Breaking. `assertAuditChainIntegrity` throws on an empty chain; `assertReplayManifestValid` recomputes the Merkle root and checks proof indices; `assertPiiRedacted` structurally checks high-tier events; `assertDelegationHonored` takes an `AuditEvent` rather than an `Identity[]`.
-- **`mcpose` 2.2.0** — audit-visible rejections, pass-through observers.
+- **`mcpose` 3.0.0**: audit-visible rejections and pass-through observers.
 
 ### Upgrading across the v1 to v2 boundary [#v1-to-v2]
 

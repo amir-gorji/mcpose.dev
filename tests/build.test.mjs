@@ -50,6 +50,7 @@ const CLIPBOARD = {
     '',
     'await startProxy(backend, {',
     "  name: 'my-proxy',",
+    "  allowedTools: ['search', 'get_issue'],",
     '  toolMiddleware: [logging],',
     '});',
   ].join('\n'),

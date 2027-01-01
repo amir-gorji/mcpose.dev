@@ -14,7 +14,7 @@ That is not marketing phrasing, it is the removal story: there is nothing upstre
 
 1. **Point the client back at the upstream.** Whatever you passed to `createBackendClient` as `command`/`args` or `url` is the thing your client should now talk to directly. Swap it back in your client config.
 2. **Delete the proxy entry point.** Your `startProxy` or `startHttpProxy` call and your middleware functions. Middleware here is a plain `(req, next, ctx) => Promise<Result>` function with no framework registration, so there is nothing to unwire.
-3. **Uninstall.** `npm uninstall mcpose @mcpose/audit @mcpose/testing`.
+3. **Uninstall.** `npm uninstall mcpose`, with every `@mcpose/*` package you installed.
 
 First stop accepting new work, close the HTTP server, and await session hooks and manifest delivery.
 If persistent adapters are configured, retire their session/event records according to your retention policy.
@@ -37,7 +37,8 @@ Removing the proxy removes real behaviour. Be explicit about it:
 
 - The structured `RejectionReason` on every blocked call.
 - Per-session identity resolution, and the `Identity` stamped on each request.
-- `hiddenTools` and `passThroughTools` gating.
+- `allowedTools`, `hiddenTools`, and `hiddenResources`: every upstream tool is reachable again.
+- Policy rules, consent checks, and the data-leak guard, where you use them.
 - SSE reconnect replay on the HTTP transport.
 - The audit chain itself.
 
@@ -47,13 +48,15 @@ If any of these are load-bearing for a control you have attested to, removal is 
 
 Verifying an archive you already wrote needs the verifier that matches its format, and that is where the honest caveat lives.
 
-`@mcpose/audit@3.0.0` exports `verifyAuditChain` and `verifyManifestSignature` for format-v2 evidence.
+`@mcpose/audit@3.2.0` exports `verifyAuditChain`, `verifyManifestSignature`, and `verifyEventPayloads` for format-v2 evidence, and it verifies trails recorded by any 3.x version.
 A verifier-only install still has a runtime dependency on `mcpose`.
 Historical format-v1 archives need the matching pinned 2.x verifier and procedures; v3 does not convert them.
 
 The counterweight is that the format is specified rather than implied.
-Canonical serialization, the domain labels, the Merkle construction, and the manifest signature payload are all written down in [ADR-0003 and ADR-0004](/docs/v3/project/adrs/).
-A third party can write a verifier in any language from those documents without reading the TypeScript.
+Canonical serialization, the domain labels, the Merkle construction, and the manifest signature payload are written down in the [architecture records](/docs/v3/project/adrs/), ADR-0003 and ADR-0004 first.
+The fields that the chain covers are listed in the [audit README](https://github.com/amir-gorji/mcpose/blob/v3.2.0/packages/audit/README.md#what-the-chain-covers).
+A third party can write a verifier in any language from those documents.
+Such a verifier has to follow the field list: version 3.2.0 added `ruleId`, and a verifier without it reports an event that carries one as a mismatch.
 
 That is the difference between a lock-in and a dependency of convenience.
 Keeping `@mcpose/audit` installed as a dev-time verifier is the easy path; writing your own from the spec is the available one.

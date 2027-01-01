@@ -1,9 +1,10 @@
 ---
 title: "@mcpose/audit"
-description: "Audit format v2, prompt evidence, awaited sealing, verification, and subject erasure."
+description: "Audit format v2, prompt evidence, awaited sealing, chain and payload verification, and subject erasure."
 ---
 
-`@mcpose/audit@3.0.0` records tools and prompts in a shared per-session HMAC chain.
+`@mcpose/audit@3.2.0` records tool and prompt calls in a shared HMAC chain, one chain per HTTP session.
+Over stdio there is no session, so events are not chained and no manifest is produced.
 Low and medium tiers carry raw payloads; high-tier payloads use AES-256-GCM.
 Unknown names default to high sensitivity.
 The host provides durable event and manifest sinks.
@@ -11,7 +12,7 @@ The host provides durable event and manifest sinks.
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/audit@^3
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/audit@^3.2.0
 ```
 
 ## Wire both pipelines and shutdown
@@ -39,6 +40,7 @@ export async function serveAudited(
   });
   return startHttpProxy(backend, {
     name: 'audit-gateway',
+    allowedTools: ['search', 'summary'],
     toolMiddleware: [audit.middleware],
     promptMiddleware: [audit.promptMiddleware],
   }, {
@@ -51,7 +53,28 @@ export async function serveAudited(
 Use a strong signing secret or your own KMS-backed `SigningKeyProvider`.
 The audit middleware is already a pass-through observer.
 Prompt events have `kind: 'prompt'`; absent `kind` means a tool event, and `tool` holds the corresponding name.
-`proxy`, `delegatedFrom`, and `policy` preserve provenance and the policy decision when present.
+`proxy` names the proxy that recorded the event, and `delegatedFrom` holds the delegation chain that the caller presented.
+The event does not copy the whole policy decision, only the rule it names.
+
+## The rule that decided [#rule-id]
+
+An event carries `ruleId` when the decision on `ctx.policy` names a rule, whether that rule allowed or refused the call.
+[`@mcpose/policy`](/docs/v3/packages/policy/) stamps the ids of your own rules, and the [`@mcpose/dlp`](/docs/v3/packages/dlp/) egress guard stamps ids that start with `dlp:`.
+With `rejectionReason: 'POLICY_DENIED'`, `ruleId` is the rule that refused.
+With any other reason, a later layer refused a call that the named rule had allowed.
+The field is absent when no rule was named, for example when no allow rule matched.
+
+The chain covers `ruleId`, and a verifier older than 3.2.0 does not know it.
+Such a verifier reports an event that carries one as a mismatch, so [upgrade the verifier](/docs/v3/migration/upgrade-to-3-2/#order) before the proxy or together with it.
+
+## Errors and refusals [#errors]
+
+An error that arrives from the upstream is recorded as `outcome: 'error'`, even when its data carries a `rejectionReason`, so an upstream cannot write a refusal into the trail.
+This needs `mcpose` 3.2.0 as well, because core sets the mark it relies on.
+
+The `error` field is plain text at every tier.
+For low and medium tiers it holds the name and message that were thrown.
+For the high tier it holds a fixed message, and the thrown name and message are in the encrypted output as `{ thrownError: { name, message } }`.
 
 ## Sealing and failure handling
 
@@ -62,7 +85,9 @@ The default `closeDrainTimeoutMs` is 30,000; `Infinity` waits without a deadline
 Stragglers after the deadline are reported through `onAuditError` and do not enter the sealed manifest.
 
 A signing or manifest-sink failure leaves the sealed session retryable: call `closeSession(id)` again to resume delivery of the same artifact.
-Tool-path audit failures are reported through `onAuditError` (default `console.error`) and do not fail tool calls.
+A failing sink or an event that cannot be serialized is reported through `onAuditError` (default `console.error`) and does not fail the call.
+Three configuration errors do fail the call, before the upstream is reached: an unavailable signing provider, a context without a proxy identity, and an unavailable `SubjectKeyStore` in erasable mode.
+An event is written after the call returns or is refused, so a process that stops during a call leaves no event for it.
 `includeRejections` defaults to `true`; disabling it omits rejected calls from the chain.
 Monitor sink failures because successful tool calls do not imply durable audit delivery.
 
@@ -77,7 +102,7 @@ Format-v1 archives require their pinned 2.x verifier; there is no dual-format mo
 ## Offline verification
 
 ```ts title="verify.ts" check
-import { verifyAuditChain, verifyManifestSignature } from '@mcpose/audit';
+import { verifyAuditChain, verifyEventPayloads, verifyManifestSignature } from '@mcpose/audit';
 import type { AuditEvent, ReplayManifest, SigningKeyProvider } from '@mcpose/audit';
 import { assertReplayManifestValid } from '@mcpose/testing';
 
@@ -86,6 +111,11 @@ export async function verify(events: AuditEvent[], manifest: ReplayManifest, key
   if (!chain.valid) throw new Error(`Invalid chain at ${chain.index}: ${chain.reason}`);
   if (!await verifyManifestSignature(manifest, key)) throw new Error('Invalid signature');
   assertReplayManifestValid(events, manifest);
+
+  const payloads = await verifyEventPayloads(events, { signingKey: key });
+  const changed = payloads.flatMap((payload, index) =>
+    payload.status === 'mismatch' ? [`${index} (${payload.sides.join(', ')})`] : []);
+  if (changed.length > 0) throw new Error(`Changed payloads at ${changed.join('; ')}`);
 }
 ```
 
@@ -93,6 +123,28 @@ export async function verify(events: AuditEvent[], manifest: ReplayManifest, key
 `verifyManifestSignature` returns a boolean.
 Keyed checks establish authenticity against the trusted key; [keyless assertions](/docs/v3/packages/testing/) establish consistency and bind the event set to the manifest.
 A `ReplayManifest` is verification evidence, not session re-execution.
+The signing secret signs and verifies, so whoever can verify a trail can also write one.
+
+`verifyAuditChain` detects a change to any field that the chain covers, and an event that is missing before the last one, out of place, or renumbered.
+Events missing at the end leave a valid chain: the signed `eventCount` in the manifest shows those, and `assertReplayManifestValid` compares it.
+
+### Stored payloads [#payloads]
+
+The chain covers payloads only through `inputHash` and `outputHash`.
+`verifyAuditChain` therefore accepts a trail whose stored body was changed.
+`verifyEventPayloads`, new in 3.2.0, closes that gap: it recomputes the hashes from the stored bodies, decrypts high-tier ones, and returns one result per event, in order.
+
+| `status` | Meaning |
+| --- | --- |
+| `match` | Both stored bodies are the ones the hashes were made from. |
+| `mismatch` | A body differs; `sides` says which. A wrong signing key gives the same result for a high-tier event. |
+| `not-checkable` | The event could not be checked; `reason` says why, for example because the subject key was destroyed. |
+
+Run it together with `verifyAuditChain`: a `match` means nothing in a chain that does not verify.
+Look at `not-checkable` results too, because they are not a pass.
+For events recorded in erasable mode, pass `keyStore` as well.
+A full `SubjectKeyStore` creates a fresh key for a subject it has erased, so pass a read-only lookup that rejects an unknown subject.
+A value that JSON drops or alters reports `mismatch` at the low and medium tiers, because the hash was made before the event was stored.
 
 ## Subject erasure [#erasure]
 

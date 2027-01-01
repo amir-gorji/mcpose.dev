@@ -3,13 +3,13 @@ title: "@mcpose/store-redis"
 description: "Redis-backed session resume and SSE replay."
 ---
 
-`@mcpose/store-redis@0.1.0` supplies a persistent SSE `EventStore` and a `SessionRegistry`.
+`@mcpose/store-redis@0.1.1` supplies a persistent SSE `EventStore` and a `SessionRegistry`.
 Use both so a reconnect on another process can restore the session before replaying its events.
 
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/store-redis@0.1.0 redis@^5
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/store-redis@^0.1.1 redis@^5
 ```
 
 ## Configure HTTP storage
@@ -30,7 +30,7 @@ const eventStore = createRedisEventStore(client);
 const sessionRegistry = createRedisSessionRegistry(client);
 const upstream = await createBackendClient({ command: 'node', args: ['./server.mjs'] });
 
-await startHttpProxy(upstream, { name: 'redis-gateway' }, {
+await startHttpProxy(upstream, { name: 'redis-gateway', allowedTools: ['search'] }, {
   port: 8080,
   eventStore,
   sessionRegistry,

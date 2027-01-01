@@ -3,13 +3,13 @@ title: "@mcpose/consent"
 description: "Host-resolved consent for tools and prompts, with fail-closed enforcement."
 ---
 
-`@mcpose/consent@1.0.0` asks the host whether an authenticated identity may invoke a tool or prompt.
+`@mcpose/consent@1.0.1` asks the host whether an authenticated identity may invoke a tool or prompt.
 The host owns grant storage, purpose, expiry, and withdrawal; this package provides the enforcement point.
 
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/consent@^1
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/consent@^1.0.1
 ```
 
 ## Resolve consent
@@ -30,6 +30,7 @@ const consent = createConsentMiddleware({
 
 export const proxyOptions = {
   name: 'consent-gateway',
+  allowedTools: ['search', 'summary'],
   toolMiddleware: [consent.middleware],
   promptMiddleware: [consent.promptMiddleware],
 } satisfies ProxyOptions;
@@ -44,6 +45,7 @@ A missing identity, any other return value, a throw, or a rejected promise produ
 Use `[consent.middleware, audit.middleware]` for tools and the corresponding `promptMiddleware` handles for prompts.
 Audit runs outside the gate and records refusals.
 Do not exempt protected tools through `passThroughTools`.
+Resource reads are not covered.
 Consent does not add a context field or evaluate through the policy engine.
 Withdrawing a grant blocks future calls; deleting past encrypted payload access is a separate [audit erasure operation](/docs/v3/packages/audit/#erasure).
 This library does not determine whether your application's consent process meets a legal requirement.

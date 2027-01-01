@@ -66,8 +66,8 @@ onSessionClosed: async (id) => {
     before: ['Tool: search', 'Tool: delete_document'],
     after: ['Visible: search', 'Hidden: delete_document'],
     explanation:
-      'A direct call to delete_document is rejected with TOOL_HIDDEN before reaching the upstream.',
-    guideUrl: '/docs/v3/recipes/list-tools-rewriting/',
+      'Only search is on the list of allowed tools. Any other tool is hidden, also one that the upstream adds later.',
+    guideUrl: '/docs/v3/concepts/allowed-tools/',
     secondaryAction: {
       label: 'Try hidden call',
       request: 'delete_document({ id: "doc-123" })',
@@ -77,7 +77,7 @@ onSessionClosed: async (id) => {
     },
     codeSnippet: `await startProxy(upstream, {
   name: 'docs-proxy',
-  hiddenTools: ['delete_document'],
+  allowedTools: ['search'],
 });`,
   },
   {
@@ -95,8 +95,12 @@ onSessionClosed: async (id) => {
     guideUrl: '/docs/v3/concepts/mesh/',
     codeSnippet: `await startHttpProxy(
   { docs: docsClient, crm: crmClient },
-  { name: 'workspace-proxy', toolMiddleware: [policy.middleware, audit.middleware] },
-  { resolveIdentity, onSessionClosed: audit.closeSession },
+  {
+    name: 'workspace-proxy',
+    allowedTools: ['docs__search', 'crm__lookup'],
+    toolMiddleware: [policy.middleware, audit.middleware],
+  },
+  { resolveIdentity, validateSession, onSessionClosed: audit.closeSession },
 );`,
   },
   {

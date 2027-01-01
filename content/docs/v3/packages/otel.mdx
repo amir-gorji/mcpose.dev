@@ -3,13 +3,13 @@ title: "@mcpose/otel"
 description: "Post-hoc OpenTelemetry spans from the proxy telemetry hook."
 ---
 
-`@mcpose/otel@0.1.0` adapts `onTelemetry` to an OpenTelemetry tracer.
+`@mcpose/otel@0.1.1` adapts `onTelemetry` to an OpenTelemetry tracer.
 Your application installs and configures the SDK, exporter, and sampler.
 
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/otel@0.1.0 @opentelemetry/api@^1
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/otel@^0.1.1 @opentelemetry/api@^1
 ```
 
 ## Connect a tracer
@@ -22,6 +22,7 @@ import { trace } from '@opentelemetry/api';
 const upstream = await createBackendClient({ command: 'node', args: ['./server.mjs'] });
 await startProxy(upstream, {
   name: 'monitored-proxy',
+  allowedTools: ['search'],
   onTelemetry: createOtelTelemetry(trace.getTracer('mcpose-gateway')),
 });
 ```

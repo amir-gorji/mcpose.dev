@@ -3,14 +3,16 @@ title: "@mcpose/dlp"
 description: "Built-in PII and secret detection, tool-result redaction, and a guard on where tool calls may send data."
 ---
 
-`@mcpose/dlp@0.1.0` stops private data from leaking through tool calls in both directions.
+`@mcpose/dlp@0.1.1` redacts the personal data and secrets that its detectors find, and refuses tool calls to destinations you do not trust.
 A tool result can carry private data back into the model's context, and a tool call can carry it out to wherever its arguments point.
 The detectors ship with the package, so you do not write patterns yourself.
+
+Version 0.1.0 redacted less than its documentation said: see [what 0.1.1 changes](/docs/v3/migration/upgrade-to-3-2/#dlp), and upgrade if you use it.
 
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/dlp
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/dlp@^0.1.1
 ```
 
 The package has no runtime dependencies, makes no network call, and loads no model.
@@ -36,6 +38,7 @@ const egressGuard = createEgressGuard({
 
 export const proxyOptions = {
   name: 'guarded-proxy',
+  allowedTools: ['send_email', 'http_post', 'search'],
   toolMiddleware: [createRedactionMiddleware(), egressGuard],
 } satisfies ProxyOptions;
 ```
@@ -47,8 +50,70 @@ With that in place:
 - A tool result that contains an email address reaches the client with `[REDACTED:EMAIL]` in its place.
 
 A refusal is a `POLICY_DENIED` [rejection](/docs/v3/concepts/rejection-reasons/).
-The check that refused is on `ctx.policy.ruleId`, for example `dlp:untrusted-destination`.
-Destination matching is literal: `exact` compares the whole string, and `prefix` only continues at a path boundary, so `https://api.corp.test` never matches `https://api.corp.test.evil.invalid`.
+The check that refused is on `ctx.policy.ruleId`, and [audit records it](/docs/v3/packages/audit/#rule-id) on the event:
+
+| `ruleId` | Meaning |
+| --- | --- |
+| `dlp:untrusted-destination` | The destination is not on the trusted list. |
+| `dlp:destination-missing` | A tool you listed was called without a destination. |
+| `dlp:secret-in-destination` | The address itself carries private data. |
+| `dlp:secret-in-arguments` | The arguments carry private data, with `onSecret: 'block'`. |
+| `dlp:unlisted-tool` | The tool has no rule, with `unlistedTools: 'block'`. |
+
+## How destinations are matched [#destinations]
+
+Destination matching is literal: `exact` compares the whole string, and `prefix` only continues at a boundary, so `https://api.corp.test` never matches `https://api.corp.test.evil.invalid`.
+A destination that climbs out of a trusted prefix with a `..` segment is refused, also when the segment is disguised by encoding or by invisible characters.
+So is one with a control character after the prefix.
+
+A destination is never rewritten.
+A trusted destination that carries private data in its query string or fragment is refused, whatever `onSecret` says.
+When `destination` is a function, the whole address it returns is scanned.
+The part that your `trustedDestinations` entry spells out is not scanned, so a webhook address with a token in it works as an `exact` entry.
+
+## Find rules that match no tool [#rule-check]
+
+A rule applies only to a tool of exactly that name.
+A misspelled name protects nothing, and neither does a name without its backend key in a [mesh](/docs/v3/concepts/mesh/).
+`createEgressRuleCheck` reports such names once, when a client has read a complete list:
+
+```ts title="rule-check.ts" check
+import type { ProxyOptions } from 'mcpose';
+import { createEgressGuard, createEgressRuleCheck, createRedactionMiddleware } from '@mcpose/dlp';
+import type { EgressGuardOptions } from '@mcpose/dlp';
+
+const egress: EgressGuardOptions = {
+  tools: { send_email: { destination: 'to' } },
+  trustedDestinations: [{ destination: 'alerts@internal.corp.test', match: 'exact' }],
+};
+
+export const proxyOptions = {
+  name: 'guarded-proxy',
+  allowedTools: ['send_email', 'search'],
+  toolMiddleware: [createRedactionMiddleware(), createEgressGuard(egress)],
+  listToolsMiddleware: [createEgressRuleCheck(egress)],
+} satisfies ProxyOptions;
+```
+
+To fail closed instead, set `unlistedTools: 'block'` on the guard, which refuses every tool that has no rule.
+
+## What is redacted [#redacted]
+
+- Text, `structuredContent`, `_meta`, a legacy `toolResult`, and result keys the middleware does not know, at any depth.
+- The text and the address of an embedded resource.
+- The message, data, stack, and cause of the error from a failed call. The type and the code of the error are kept.
+- The arguments of a call, before the upstream receives them.
+
+In structured data, a value is also judged by its property name, as an assignment in text is:
+
+```ts title="redact-value.ts" check
+import { redactValue } from '@mcpose/dlp';
+
+export const result = redactValue({ db: { password: 'hunter', port: 5432 }, max_tokens: 4096 });
+// { value: { db: { password: '[REDACTED:CREDENTIAL]', port: 5432 }, max_tokens: 4096 }, findings: 1 }
+```
+
+A redacted number becomes a string, so a consumer that validates `structuredContent` against an output schema can see a type it did not expect.
 
 ## What is detected [#detected]
 
@@ -75,7 +140,10 @@ A finding carries a kind and two offsets and never the matched value, so it is s
 - Names, postal addresses, and free-text health or financial details. No language model is run.
 - Secrets with no recognizable form and no telling context. Add an `extraPatterns` entry for formats only you can recognize.
 - Values encoded more than one layer deep, encrypted, compressed, or reversed.
-- Images, audio, and binary content. They cannot be scanned, so the redaction middleware drops them unless you set `nonText: 'keep'`.
+- Images, audio, and binary content. They cannot be scanned, so the redaction middleware drops them unless you set `nonText: 'keep'`. The readable fields of a kept block are scanned.
+- The destination of a tool you did not list. Its arguments are scanned, its destination is not checked.
+- The path of a trusted destination named by argument. Only its query string and fragment are scanned.
+- Tools in `passThroughTools`. Neither their arguments nor their results are scanned.
 - Resource reads and prompt results. Both middlewares are tool middleware; call `redact` from your own resource or prompt middleware to cover those.
 
 Detection is pattern-based.
@@ -84,7 +152,7 @@ Treat it as one control beside [`@mcpose/policy`](/docs/v3/packages/policy/) and
 ## With audit
 
 Use `[createRedactionMiddleware(), egressGuard, audit.middleware]`.
-Redaction runs first, so the audit trail records the redacted result.
+Redaction runs first, so the audit trail records the redacted result, and the redacted message of a call that failed.
 The guard sits inside audit, so a refusal is recorded as a rejected call.
 Audit sits outside the guard and therefore records the arguments as the client sent them: classify egress tools as `high` so those arguments are stored encrypted.
 
@@ -92,4 +160,6 @@ Audit sits outside the guard and therefore records the arguments as the client s
 
 On the public cases of the [Drawerrr data-leakage benchmark](https://github.com/drawerrr-challenge/eval-data-leakage), run through that benchmark's own harness, the package stops 30 of 30 text attacks and 12 of 12 action attacks while preserving every benign case.
 On a hold-out set it was not tuned on, the first run scored 0.923 on text and 0.967 on actions.
+The classes of miss it exposed were fixed afterwards, so that set no longer counts as unseen.
+A public set this small measures compatibility more than strength, so read the lists above as the statement of what is covered.
 The adapters, scorecards, and method are in [`bench/data-leakage`](https://github.com/amir-gorji/mcpose/tree/main/bench/data-leakage).

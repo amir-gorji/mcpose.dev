@@ -1,6 +1,6 @@
 ---
 title: "Examples"
-description: "Runnable proxies for governance, OAuth upstreams, and redaction with audit."
+description: "Runnable proxies for a first refused call, governance, OAuth upstreams, and redaction with audit."
 ---
 
 Runnable, well-commented examples live in the repository's [`examples/`](https://github.com/amir-gorji/mcpose/tree/main/examples) directory.
@@ -11,17 +11,21 @@ The examples resolve the workspace packages directly, so they run against your c
 
 | File | What it shows |
 | --- | --- |
-| [`governance-proxy.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/governance-proxy.ts) | Governance features: `hiddenTools`, `passThroughTools`, and `onTelemetry`. Self-contained, uses `createMockBackendClient`, so no upstream server is needed. |
+| [`first-run.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/first-run.ts) | The one to start with: the same two calls with the policy off and on, then an audit trail that fails verification after an edit. Self-contained, makes real calls over HTTP on loopback. |
+| [`governance-proxy.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/governance-proxy.ts) | Governance features: `allowedTools`, `hiddenTools`, `passThroughTools`, and `onTelemetry`. Self-contained, uses `createMockBackendClient`, so no upstream server is needed. |
 | [`oauth-upstream-client.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/oauth-upstream-client.ts) | Connecting to an OAuth-protected remote MCP server from Node: dynamic client registration, PKCE, browser authorization, and persisted tokens with automatic refresh. Needs an OAuth-capable upstream MCP server. |
 | [`pii-redaction-audit.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/pii-redaction-audit.ts) | A transformer composed with an observer: PII redaction inside audit middleware over HTTP/SSE, with per-session identity resolution. Needs an upstream MCP server. |
 
 ## Run them [#run]
 
-From the repository root, install dependencies and run an example with `tsx`:
+Clone the repository, install dependencies, and start with `first-run`.
+It builds the packages it uses; run `pnpm build` once before the others.
 
 ```bash title="terminal" copy="commands"
 # From the repository root:
 pnpm install
+pnpm --filter mcpose-examples first-run               # start here (self-contained, no upstream needed)
+pnpm build                                            # once, before the other examples
 pnpm --filter mcpose-examples governance-proxy        # governance (self-contained, no upstream needed)
 pnpm --filter mcpose-examples oauth-upstream-client   # OAuth against a remote MCP server
 pnpm --filter mcpose-examples pii-redaction-audit     # PII redaction + audit (needs an upstream MCP server)
@@ -29,10 +33,11 @@ pnpm --filter mcpose-examples pii-redaction-audit     # PII redaction + audit (n
 
 ## What you supply [#what-you-supply]
 
-Each example expects a few things supplied by your application: an upstream MCP server endpoint, an identity resolver, and durable sinks for audit events and manifests.
+The two examples that talk to a real upstream expect a few things supplied by your application: an upstream MCP server endpoint, an identity resolver, and durable sinks for audit events and manifests.
 The comments in each file walk through the setup step by step and mark the values you need to supply.
 `pii-redaction-audit.ts` needs an upstream MCP server.
-`governance-proxy.ts` uses `createMockBackendClient` and runs with zero external dependencies.
+`oauth-upstream-client.ts` needs an upstream that supports OAuth.
+`first-run.ts` and `governance-proxy.ts` bring their own upstream and run with zero external dependencies.
 
 ## Reference implementation [#reference]
 
