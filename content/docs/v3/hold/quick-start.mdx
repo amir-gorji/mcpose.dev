@@ -204,11 +204,14 @@ To clean up, stop the endpoint and delete `hold-demo` and `~/.local/state/mcpose
 
 ## Use your own server [#own-server]
 
-Put the command of your server after `--`:
+Put the command of your server after `--`.
+This works from an empty directory, with nothing installed before:
 
 ```bash title="terminal" copy="none"
-npx mcpose-hold init -- <server command>
+npx -y @mcpose/hold init -- <server command>
 ```
+
+The other commands work in the same way, such as `npx -y @mcpose/hold report`.
 
 `init` prints an entry for the configuration of your MCP client.
 Use it in place of the entry of the server, restart the client, and let it work for a while in observe mode.
