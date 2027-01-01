@@ -4,7 +4,7 @@ const CAPABILITIES = [
   {
     title: 'Identify',
     description:
-      'Resolve an identity once per HTTP session and stamp it on every request. Delegation chains record which agents handed off the call.',
+      'Resolve an identity once per HTTP session and stamp it on every request. Delegation chains carry the agents that the caller says handed off the call.',
   },
   {
     title: 'Authorize',
@@ -19,17 +19,17 @@ const CAPABILITIES = [
   {
     title: 'Shape',
     description:
-      'Hide tools, add local ones, sanitize the catalog, strip request metadata, and transform results before they reach the client.',
+      'Allow only the tools you list, add local ones, sanitize the catalog, strip request metadata, and transform results before they reach the client.',
   },
   {
     title: 'Record',
     description:
-      'Chain tool and prompt calls, refusals included, into a tamper-evident audit trail. A signed replay manifest seals each session.',
+      'Chain tool and prompt calls, refusals included, into a tamper-evident audit trail. A signed replay manifest seals each HTTP session.',
   },
   {
     title: 'Verify and operate',
     description:
-      'Assert audit integrity in CI, export OpenTelemetry spans, and resume HTTP sessions after a restart with Redis or Postgres.',
+      'Verify a trail with the signing secret, check its consistency in CI, export OpenTelemetry spans, and resume HTTP sessions after a restart with Redis or Postgres.',
   },
 ] as const;
 

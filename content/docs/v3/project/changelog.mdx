@@ -1,27 +1,51 @@
 ---
 title: "Changelog"
-description: "The v3 release and its compatibility boundaries."
+description: "The current versions, what 3.2.0 and 3.1.0 changed, and the compatibility boundaries of v3."
 ---
 
-## v3 release [#published]
+## Current versions [#published]
 
-These docs describe the release tagged [`v3.0.0`](https://github.com/amir-gorji/mcpose/tree/v3.0.0), commit `72e42dc58774f671a27c8d5fc8fb8bbb7d5faa26`.
-All eight packages of that release are published on npm.
-`@mcpose/dlp` was added afterwards as a ninth package and is versioned on its own.
+These docs describe the release tagged [`v3.2.0`](https://github.com/amir-gorji/mcpose/tree/v3.2.0), commit `6a2a7f7a15cf719653a2a67d062f57afc585d0b5`.
+All nine packages are published on npm, and each is versioned on its own.
 
 | Package | Version |
 | --- | --- |
-| `mcpose` | 3.0.0 |
-| `@mcpose/audit` | 3.0.0 |
+| `mcpose` | 3.2.0 |
+| `@mcpose/audit` | 3.2.0 |
 | `@mcpose/testing` | 3.0.0 |
-| `@mcpose/policy` | 1.0.0 |
-| `@mcpose/consent` | 1.0.0 |
-| `@mcpose/otel` | 0.1.0 |
-| `@mcpose/store-redis` | 0.1.0 |
-| `@mcpose/store-postgres` | 0.1.0 |
-| `@mcpose/dlp` | 0.1.0 |
+| `@mcpose/policy` | 1.0.2 |
+| `@mcpose/consent` | 1.0.1 |
+| `@mcpose/otel` | 0.1.1 |
+| `@mcpose/store-redis` | 0.1.1 |
+| `@mcpose/store-postgres` | 0.1.1 |
+| `@mcpose/dlp` | 0.1.1 |
 
-## What changed
+Every companion package works with any `mcpose` 3.x, but `allowedTools` needs `mcpose` 3.2.0.
+
+## 3.2.0, 2027-01-01 [#v3-2-0]
+
+`mcpose` 3.2.0, `@mcpose/audit` 3.2.0, and `@mcpose/policy` 1.0.2, with `@mcpose/dlp` 0.1.1 beside them.
+
+- [`allowedTools`](/docs/v3/concepts/allowed-tools/) closes a proxy to every tool you did not list. The next major is closed by default.
+- [`verifyEventPayloads`](/docs/v3/packages/audit/#payloads) checks stored payloads against their hashes.
+- Audit events carry [`ruleId`](/docs/v3/packages/audit/#rule-id), the rule that decided.
+- Errors from a backend are recorded as errors and never as refusals by this proxy.
+- Three kinds of configuration no longer start.
+- `@mcpose/dlp` 0.1.1 redacts what 0.1.0 missed in structured results and failed calls.
+
+Read [Upgrade to 3.2.0](/docs/v3/migration/upgrade-to-3-2/) before you upgrade: the order matters where audit trails are verified.
+
+## 3.1.0, 2026-10-19 [#v3-1-0]
+
+A release of fixes and stricter checks for seven packages.
+
+- Options that would have been misread now throw: a negative or `NaN` `maxBodyBytes`, `closeDrainTimeoutMs`, or `pruneEveryWrites`, and policy rules with an unknown `effect`, with a bare string for `roles` or `tools`, or with a budget that is not finite.
+- `verifyAuditChain` and `verifyManifestSignature` accept only the exact canonical hex string.
+- `onError`, `onTelemetry`, `onAuditError`, and `onResolverError` may be asynchronous, and a failing reporter is contained.
+- `sanitizeToolDescriptions` strips a URL whatever the case of its scheme.
+- OpenTelemetry spans no longer join the trace of an instrumented host.
+
+## 3.0.0, 2026-09-26 [#v3-0-0]
 
 V3 adds named meshes, including resource URIs; local tools; prompt middleware and audit; metadata stripping; catalog sanitization; and dispatcher-aware tool blocking.
 Proxy names are required and recorded as provenance.
@@ -32,7 +56,11 @@ Audit 3.0 writes format v2, adds keyed verifiers and erasable subject keys, and 
 Session-close hooks are awaited, including shutdown; SSE replay is isolated per session.
 Testing assertions reject empty chains, recompute manifest roots, inspect encrypted structure, and validate delegation continuity on an event.
 
-See the [migration guide](/docs/v3/migration/from-v2/) for upgrade steps, the [package reference](/docs/v3/packages/mcpose/) for the API, and the [release changelog](https://github.com/amir-gorji/mcpose/blob/v3.0.0/CHANGELOG.md) for the original release notes.
+See the [migration guide](/docs/v3/migration/from-v2/) for upgrade steps and the [package reference](/docs/v3/packages/mcpose/) for the API.
+
+## Library changelog [#library-changelog]
+
+The full list of changes, for every release, is in the library's [`CHANGELOG.md`](https://github.com/amir-gorji/mcpose/blob/main/CHANGELOG.md).
 
 ## Historical audit archives [#v1-to-v2]
 

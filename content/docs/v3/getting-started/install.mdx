@@ -10,6 +10,7 @@ Then verify the install with a runnable proxy before wiring up your client.
 
 - Node.js `20` or newer.
 - `@modelcontextprotocol/sdk ^1.17.0` as a peer dependency, installed separately below.
+- An MCP client that speaks revision 2025-11-25 or older, or can negotiate down to it.
 - TypeScript is optional - mcpose ships ESM with first-class types.
 
 ## Install [#install]
@@ -33,7 +34,7 @@ npm install --save-dev @mcpose/testing
 
 ## Verify it works [#verify]
 
-Save the Quick Start proxy as `proxy.ts`:
+Save the Quick Start proxy as `proxy.ts`, and replace the backend path and the tool names with your own:
 
 ```ts title="proxy.ts" copy="strip-line-comments" check
 import { createBackendClient, startProxy } from 'mcpose';
@@ -56,6 +57,7 @@ const logging: ToolMiddleware = async (req, next) => {
 // 3 · Start the proxy on stdio
 await startProxy(backend, {
   name: 'my-proxy',
+  allowedTools: ['search', 'get_issue'],
   toolMiddleware: [logging],
 });
 ```
@@ -81,16 +83,17 @@ Point any client at it:
 
 ## Versions [#versions]
 
-These docs target `mcpose@3.0.0`, released with all seven companion packages.
-See the [migration guide](/docs/v3/migration/from-v2/) for the exact version matrix and breaking changes.
+These docs target `mcpose@3.2.0`.
+The [changelog](/docs/v3/project/changelog/) lists the version of every package, and [Upgrade to 3.2.0](/docs/v3/migration/upgrade-to-3-2/) gives the order to upgrade in.
+The option `allowedTools` needs 3.2.0 or newer, and earlier versions ignore it without an error.
 Core requires `@modelcontextprotocol/sdk ^1.17.0`.
-Audit 3.0.0 writes audit format v2; historical format-v1 archives need their pinned 2.x verifier.
+`@mcpose/audit` 3.x writes audit format v2; historical format-v1 archives need their pinned 2.x verifier.
 
 ## mcpose/testing vs @mcpose/testing [#testing-vs-testing]
 
 Two similarly named entry points, no relation:
 
-- `mcpose/testing` is a subpath of the core package: in-memory backend and pipeline helpers for proxy tests, `createMockBackendClient` and `runToolMiddleware`. See [mcpose/testing](/docs/v3/packages/mcpose/#testing).
+- `mcpose/testing` is a subpath of the core package: in-memory backend and pipeline helpers for proxy tests, such as `createMockBackendClient` and `runToolMiddleware`. See [mcpose/testing](/docs/v3/packages/mcpose/#testing).
 - `@mcpose/testing` is a separate package: keyless compliance assertions for the audit chain, `assertAuditChainIntegrity`, `assertReplayManifestValid`, `assertPiiRedacted`, and `assertDelegationHonored`. See [@mcpose/testing](/docs/v3/packages/testing/).
 
 ## Next steps [#next]

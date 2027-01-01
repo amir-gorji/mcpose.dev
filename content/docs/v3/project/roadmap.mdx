@@ -1,15 +1,38 @@
 ---
 title: "Roadmap"
-description: "What shipped in v3 and which boundaries remain."
+description: "What shipped in v3, the known limits of 3.x, and what comes next."
 ---
 
 ## Shipped in v3 [#near-term]
 
-The v3 release is available now.
-It includes named meshes with tools, prompts, and resources; local tools; request/result metadata stripping; catalog sanitization; and dispatcher-aware hiding.
+The v3 release includes named meshes with tools, prompts, and resources; local tools; request/result metadata stripping; catalog sanitization; and dispatcher-aware hiding.
 Policy, consent, OpenTelemetry, Redis, and Postgres are released companion packages.
 Audit format v2 supports tool/prompt evidence, keyed verification, subject erasure, and awaited session sealing.
 HTTP sessions can resume through persistent session and event adapters.
+Version 3.2.0 adds [`allowedTools`](/docs/v3/concepts/allowed-tools/), payload verification, and the deciding rule on audit events.
+
+## Known limits of 3.x [#known-limits]
+
+- There is no approval step: a call is allowed or refused, and nothing waits for a person.
+- Policy rules match roles and names, not arguments.
+- There is no operator stop, so nothing refuses every call at once while the proxy runs.
+- Over stdio there is no identity resolution, no call budget, and no audit chain.
+- The policy, consent, and audit middleware do not cover resource reads.
+- An audit event is written after the call returns, so a process that stops during a call leaves no event for it.
+- A session is bound to its credential only when you set `validateSession`.
+- The proxy speaks the MCP revisions up to 2025-11-25.
+
+The library's [claims page](https://github.com/amir-gorji/mcpose/blob/v3.2.0/docs/claims.md) names the tests behind each protection claim, and what they do not show.
+
+## What comes next [#next-major]
+
+**The next major is closed by default.**
+Only listed tools will exist for the client.
+Set `allowedTools` today, and the proxy already runs that way.
+
+An approval step is coming in a separate package, `@mcpose/hold`.
+It is experimental and not released.
+The library's [vision](https://github.com/amir-gorji/mcpose/blob/v3.2.0/VISION.md) says where that work is going.
 
 ## Remaining boundaries [#long-term]
 

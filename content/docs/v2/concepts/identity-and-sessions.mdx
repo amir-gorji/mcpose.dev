@@ -91,7 +91,7 @@ That is why the audit recipe wires `onSessionClosed` to `auditHandle.closeSessio
 
 stdio has no session concept in core.
 The stdio transport is a process-local pipe, so there is no `mcp-session-id`, no TTL, and no `onSessionClosed`.
-On stdio, a session is an audit-only boundary: the concept that groups audit events and produces one replay manifest on close.
+Audit events recorded over stdio are therefore not chained, and no replay manifest is produced.
 Identity resolution is HTTP-only too: `resolveIdentity` and `validateSession` live on `HttpProxyOptions`, and `ProxyOptions` has no equivalent.
 
 ## Agent delegation [#delegation]

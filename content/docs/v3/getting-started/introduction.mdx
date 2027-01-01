@@ -9,7 +9,8 @@ It is for teams that run agents against regulated systems, or against MCP server
 ## What mcpose is [#what]
 
 mcpose is a transparent proxy between an LLM client and an upstream MCP server.
-It mirrors the upstream MCP surface and routes supported calls through composable middleware.
+It relays tools, prompts, and resources, and routes the calls through composable middleware.
+It [does not relay everything else](/docs/v3/concepts/proxy-model/#relays) that MCP defines, such as sampling, elicitation, and resource subscriptions.
 The client sees a normal MCP server.
 The upstream sees a normal MCP client.
 Nothing about the upstream changes.
@@ -21,11 +22,12 @@ Middleware is opt-in, so a proxy carries only the controls you configure.
 | Capability | What it does | Where it lives |
 | --- | --- | --- |
 | Identity | Resolves an `Identity` once per HTTP session through `resolveIdentity`, stamps it on every request, and reads the delegation chain that an agent presents. | [`mcpose`](/docs/v3/concepts/identity-and-sessions/) |
+| Tool visibility | Closes the proxy to every tool you did not list, including one that the upstream adds later. | [`allowedTools`](/docs/v3/concepts/allowed-tools/) |
 | Authorization | Applies deny-by-default role rules, sensitivity tiers, and per-session call budgets to tool and prompt calls. | [`@mcpose/policy`](/docs/v3/packages/policy/) |
 | Consent | Asks your application whether consent exists and refuses the call on anything but `true`. | [`@mcpose/consent`](/docs/v3/packages/consent/) |
-| Shaping | Hides tools and resources, serves local tools, sanitizes catalog descriptions, strips `_meta`, and transforms results. | [`mcpose`](/docs/v3/packages/mcpose/) |
-| Data-leak prevention | Detects personal data and secrets with built-in detectors, redacts tool results before the client or the audit trail sees them, and refuses a tool call to a destination that is not on your trusted list. | [`@mcpose/dlp`](/docs/v3/packages/dlp/) |
-| Audit | Records tool and prompt calls, rejections included, as HMAC-chained events with a signed `ReplayManifest`, encrypted high-tier payloads, and optional per-subject cryptographic erasure. | [`@mcpose/audit`](/docs/v3/packages/audit/) |
+| Shaping | Hides resources, serves local tools, sanitizes catalog descriptions, strips `_meta`, and transforms results. | [`mcpose`](/docs/v3/packages/mcpose/) |
+| Data-leak prevention | Detects common forms of personal data and secrets with built-in detectors, redacts tool results and errors before the client or the audit trail sees them, and refuses a tool call to a destination that is not on your trusted list. | [`@mcpose/dlp`](/docs/v3/packages/dlp/) |
+| Audit | Records tool and prompt calls that returned or were refused as HMAC-chained events, with a signed `ReplayManifest` per HTTP session, encrypted high-tier payloads, and optional per-subject cryptographic erasure. | [`@mcpose/audit`](/docs/v3/packages/audit/) |
 | Compliance checks | Asserts in CI that a recorded trail is internally consistent. | [`@mcpose/testing`](/docs/v3/packages/testing/) |
 | Telemetry | Turns proxy telemetry into OpenTelemetry spans. | [`@mcpose/otel`](/docs/v3/packages/otel/) |
 | Session resume | Restores HTTP sessions and SSE replay after a restart. | [`@mcpose/store-redis`](/docs/v3/packages/store-redis/), [`@mcpose/store-postgres`](/docs/v3/packages/store-postgres/) |
@@ -42,12 +44,21 @@ Every rejected call carries a structured [`RejectionReason`](/docs/v3/concepts/r
 ## When not to use mcpose [#when-not]
 
 - You are wrapping a single server with no cross-cutting concerns: a plain proxy is simpler.
+- You need a person to approve a call before it runs: 3.x allows or refuses a call, and nothing waits.
 - Your environment runs Node.js older than 20: mcpose requires Node.js 20+.
 
 ## Released in v3
 
 Use local tools and named meshes to compose servers; apply policy and consent to tools and prompts; record verifiable audit evidence; and restore HTTP sessions with persistent adapters.
 See the [migration guide](/docs/v3/migration/from-v2/) for the complete release changes.
+
+Version 3.2.0 adds the closed way to run a proxy, payload verification, and the deciding rule on audit events.
+See [Upgrade to 3.2.0](/docs/v3/migration/upgrade-to-3-2/).
+
+## Known limits [#limits]
+
+mcpose 3.x has no approval step and no rules on arguments, and some controls work over HTTP only.
+Read the [known limits of 3.x](/docs/v3/project/roadmap/#known-limits) before you rely on it.
 
 ## Origin [#origin]
 

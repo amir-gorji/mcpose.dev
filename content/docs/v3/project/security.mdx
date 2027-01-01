@@ -68,10 +68,19 @@ Two invariants are load-bearing and must never silently break:
 
 A report that demonstrates either invariant is bypassed is high severity.
 
+## Allow tools rather than block them [#allow-tools]
+
+Without `allowedTools`, every tool that is not hidden is offered and forwarded, including one that the upstream adds after you reviewed its catalog.
+Set [`allowedTools`](/docs/v3/concepts/allowed-tools/) to the tools you reviewed: any other is absent from `tools/list` and refused with `TOOL_HIDDEN`.
+The option needs `mcpose` 3.2.0 or newer, and an earlier version ignores it without an error.
+It matches names, not behaviour, so an upstream that changes what an allowed tool does is outside its reach.
+
 ## Hardening recommendations [#hardening-recommendations]
 
 If you deploy mcpose in production:
 
+- Set `allowedTools`, and check that the installed `mcpose` is 3.2.0 or newer.
+- Set `validateSession` wherever you set `resolveIdentity`, so that a leaked session id alone is not enough.
 - Generate the `AUDIT_SECRET` from a strong random source, never a reused password.
 - In production, back the `SigningKeyProvider` with your KMS rather than the in-process HMAC provider.
 - Treat high-tier audit payloads as sensitive at rest even though they are encrypted.

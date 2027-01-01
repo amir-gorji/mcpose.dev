@@ -18,8 +18,8 @@ export const DOCS_VERSIONS: Record<DocsVersionId, VersionInfo> = {
     label: 'v3',
     status: 'Current',
     basePath: '/docs/v3',
-    sourceTag: 'v3.0.0',
-    sourceCommit: '72e42dc58774f671a27c8d5fc8fb8bbb7d5faa26',
+    sourceTag: 'v3.2.0',
+    sourceCommit: '6a2a7f7a15cf719653a2a67d062f57afc585d0b5',
     packages: {
       mcpose: PUBLISHED_V3.core,
       '@mcpose/policy': PUBLISHED_V3.policy,
@@ -64,6 +64,15 @@ export const UNAVAILABLE_TOPICS_V2: Record<string, UnavailableTopicInfo> = {
     description:
       'Connecting named upstreams and routing calls across multiple MCP servers through one shared proxy was introduced in mcpose v3.',
     v3Url: '/docs/v3/concepts/mesh/',
+    fallbackUrl: '/docs/v2/concepts/proxy-model/',
+  },
+  'concepts-allowed-tools': {
+    topicId: 'concepts-allowed-tools',
+    title: 'Allowed tools',
+    message: 'This topic starts in v3',
+    description:
+      'The allowedTools option, which closes a proxy to every tool you did not list, was introduced in mcpose 3.2.0. In v2, tools are hidden one by one with the hiddenTools option in core.',
+    v3Url: '/docs/v3/concepts/allowed-tools/',
     fallbackUrl: '/docs/v2/concepts/proxy-model/',
   },
   'packages-policy': {
@@ -129,6 +138,15 @@ export const UNAVAILABLE_TOPICS_V2: Record<string, UnavailableTopicInfo> = {
     v3Url: '/docs/v3/migration/from-v2/',
     fallbackUrl: '/docs/v2/',
   },
+  'migration-upgrade-to-3-2': {
+    topicId: 'migration-upgrade-to-3-2',
+    title: 'Upgrade to 3.2.0',
+    message: 'This topic starts in v3',
+    description:
+      'The upgrade guide for 3.2.0 is for a proxy that already runs on 3.0.0 or 3.1.0.',
+    v3Url: '/docs/v3/migration/upgrade-to-3-2/',
+    fallbackUrl: '/docs/v2/',
+  },
   'project-roadmap': {
     topicId: 'project-roadmap',
     title: 'Roadmap',
@@ -153,6 +171,7 @@ const SLUG_TO_TOPIC: Record<string, string> = {
   'concepts/identity-and-sessions': 'concepts-identity-and-sessions',
   'concepts/rejection-reasons': 'concepts-rejection-reasons',
   'concepts/mesh': 'concepts-mesh',
+  'concepts/allowed-tools': 'concepts-allowed-tools',
   'packages/mcpose': 'packages-mcpose',
   'packages/audit': 'packages-audit',
   'packages/testing': 'packages-testing',
@@ -167,6 +186,7 @@ const SLUG_TO_TOPIC: Record<string, string> = {
   'recipes/pii-redaction-audit': 'recipes-pii-redaction-audit',
   'recipes/oauth-upstream': 'recipes-oauth-upstream',
   'migration/from-v2': 'migration-from-v2',
+  'migration/upgrade-to-3-2': 'migration-upgrade-to-3-2',
   'project/security': 'project-security',
   'project/roadmap': 'project-roadmap',
   'project/contributing': 'project-contributing',

@@ -34,6 +34,7 @@ await startProxy(
   },
   {
     name: 'workspace-gateway',
+    allowedTools: ['docs__search', 'crm__lookup'],
   },
 );
 ```
@@ -44,7 +45,6 @@ Upstream tools are exposed to the client using a double underscore namespace con
 
 - `docs__search` routes to the `search` tool on `docsClient`.
 - `crm__lookup` routes to the `lookup` tool on `crmClient`.
-- `files__read` routes to the `read` tool on `filesClient`.
 
 This naming format prevents naming collisions between independent upstream servers.
 Clients discover tools with their namespace prefixes intact.
@@ -62,10 +62,11 @@ Backend keys remain part of the public tool name, ensuring clear visibility into
 ## Keys and prompts
 
 A backend key must match `[A-Za-z0-9][A-Za-z0-9._-]*` and cannot contain `__`.
-An empty record or invalid key fails during proxy construction.
+It cannot end in `_` either when its backend offers tools or prompts, because the exposed names would not lead back to that backend.
+An empty record or invalid key fails during proxy construction; the check for a trailing underscore is new in 3.2.0.
 Prompts use the same `key__name` convention, and `promptMiddleware` wraps `prompts/get` before routing.
 An unprefixed name, unknown key, or target without the requested capability rejects with `BACKEND_UNROUTABLE`; there is no implicit fallback.
-Middleware and policy see the public prefixed name; the backend receives its original name.
+Middleware, policy, `allowedTools`, and `hiddenTools` see the public prefixed name; the backend receives its original name.
 
 ## Resource URIs
 
@@ -73,6 +74,7 @@ V3 also serves mesh resources through `mcpose://<backendKey>/<upstreamUri>`.
 For example, `mcpose://docs/file:///guide.md` routes to `file:///guide.md` on `docs`.
 The upstream URI is appended verbatim, without percent-encoding or inference from previous listings.
 `hiddenResources` and `passThroughResources` match this public wrapped URI.
+`hiddenResources` compares URIs after RFC 3986 normalization, so another spelling of the same URI is hidden too.
 Reads run through `resourceMiddleware`; invalid prefixes reject inside that pipeline.
 
 `resources/list` drains backend pages into one unpaginated result and isolates failing backends with degradation telemetry.

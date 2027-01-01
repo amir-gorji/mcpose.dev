@@ -1,0 +1,128 @@
+---
+title: "Upgrade to 3.2.0"
+description: "The upgrade order, the configurations that stop working, and what is recorded differently."
+---
+
+This page is for a proxy that already runs on 3.0.0 or 3.1.0.
+Coming from v2, read [Migration from v2 to v3](/docs/v3/migration/from-v2/) as well.
+
+Nothing opens or closes by itself: without the new [`allowedTools`](/docs/v3/concepts/allowed-tools/) option, the same tools are offered as in 3.1.0.
+Three kinds of configuration that used to start no longer do, and some calls are recorded differently.
+
+| Package | Version |
+| --- | --- |
+| `mcpose` | 3.2.0 |
+| `@mcpose/audit` | 3.2.0 |
+| `@mcpose/policy` | 1.0.2 |
+| `@mcpose/dlp` | 0.1.1 |
+
+The other packages keep their versions; the [changelog](/docs/v3/project/changelog/) lists them all.
+
+## Upgrade order [#order]
+
+1. **Wherever audit trails are verified, upgrade `@mcpose/audit` first, or together with the proxy.**
+   Version 3.2.0 verifies trails recorded by 3.0.0 and 3.1.0.
+   An earlier version reports an event that carries the new `ruleId` as a mismatch.
+   A verifier that you wrote yourself has to add `ruleId` to the covered fields.
+2. **In the proxy, upgrade `mcpose` and `@mcpose/audit` together.**
+   Each works with 3.1.0 of the other, but an upstream error that looks like a refusal is recorded correctly only when both are 3.2.0.
+3. **Set `allowedTools` only once `mcpose` is at 3.2.0.**
+   An earlier version ignores it without an error, so every tool stays open.
+4. **Upgrade `@mcpose/policy` at any time.**
+   Version 1.0.2 changes its README only.
+
+```bash title="terminal" copy="commands"
+npm install mcpose@^3.2.0 @mcpose/audit@^3.2.0
+```
+
+## Configurations that stop working [#stops-working]
+
+Each of these now throws, with a message that names the option and the value.
+
+### Lists that are not lists of names [#lists]
+
+`hiddenTools`, `hiddenResources`, `passThroughTools`, `passThroughResources`, and the `tools` and `dispatchers` of `dispatcherAwareBlock` must be arrays of non-empty strings.
+`hiddenTools` may still be a function.
+A bare string used to be read as a list of its characters, so the name in it was not hidden.
+
+Pass an array, and leave out empty entries, such as the `['']` that splitting an empty environment variable gives:
+
+```ts title="hidden-from-env.ts" check
+import type { ProxyOptions } from 'mcpose';
+
+const hiddenTools = (process.env.HIDDEN_TOOLS ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter((name) => name !== '');
+
+export const options = {
+  name: 'my-proxy',
+  hiddenTools,
+} satisfies ProxyOptions;
+```
+
+Leaving one of these options out, or setting it to `undefined`, still means an empty list.
+
+### Mesh keys that end in an underscore [#mesh-keys]
+
+A mesh backend key that ends in `_` throws when its backend offers tools or prompts.
+The exposed names did not lead back to that backend: a call was refused, or went to the backend whose key lacks the underscore.
+Rename the key, which also renames what the client sees.
+A backend with resources only keeps such a key.
+
+### Event store limits that are not limits [#event-store]
+
+`createInMemoryEventStore` throws on a `maxEvents` that is negative or `NaN`.
+`NaN` is what `Number(process.env.X)` gives for an unset key, and it never evicted an event.
+Pass a number that is zero or more: `0` keeps no replay history, and `Infinity` disables the cap.
+
+## What behaves differently [#behaviour]
+
+- **An error from a backend is recorded as an error.**
+  Its outcome is `error`, with its name and message, even when its data carries a `rejectionReason`.
+  It used to be recorded as a rejection by this proxy, and not at all with `includeRejections: false`.
+  With chained mcpose proxies, a refusal by the inner one is an `error` at the outer one.
+  The client still receives the reason.
+- **A high-tier event no longer holds the thrown message in plain text.**
+  `error.message` is a fixed text, and the thrown name and message are in the encrypted output as `{ thrownError: { name, message } }`.
+  A tool that reads messages from `error` has to decrypt the output of high-tier events instead.
+- **More failed calls are recorded as errors.**
+  This covers a tool result with `isError: true` and no `content`, and a tool call or prompt fetch that resolves to an array.
+- **`hiddenResources` matches equivalent spellings.**
+  Entries and requested URIs are compared after RFC 3986 normalization.
+  The refusal is thrown inside the pipeline, so `resourceMiddleware` sees it.
+- **A new startup warning.**
+  `startHttpProxy` reports through `onError` when `resolveIdentity` is set without `validateSession`, because a session id alone then carries the identity until the session ends.
+  See [re-checking every request](/docs/v3/concepts/identity-and-sessions/#validate-session).
+
+The audit format is unchanged, and recorded trails still verify.
+
+## New in this release [#new]
+
+- [`allowedTools`](/docs/v3/concepts/allowed-tools/) and `dispatcherAwareAllow`, the closed way to run a proxy.
+- [`verifyEventPayloads`](/docs/v3/packages/audit/#payloads), which checks stored payloads against their hashes.
+- [`ruleId`](/docs/v3/packages/audit/#rule-id) on audit events, which names the rule that decided.
+- `onError` on `ProxyOptions`, so a stdio proxy can report configuration problems too.
+
+## @mcpose/dlp 0.1.1 [#dlp]
+
+Version 0.1.0 redacted less than its documentation said.
+Upgrade if you rely on it for structured results, for failed calls, or for destinations matched by prefix.
+
+```bash title="terminal" copy="commands"
+npm install @mcpose/dlp@^0.1.1
+```
+
+- A value under a telling property name, such as `password` or `token`, is redacted in tool arguments and in `structuredContent`.
+  A redacted number becomes a string, which can surprise a consumer that validates against an output schema.
+- The message, data, stack, and cause of the error from a failed call are redacted.
+- A trusted destination that carries private data in its query string or fragment is refused, with the rule id `dlp:secret-in-destination`.
+- A disguised `..` segment or a control character no longer gets a destination past a trusted prefix.
+- A legacy `toolResult`, unknown result keys, and `_meta` are scanned.
+- `createEgressRuleCheck` reports guard rules that match no listed tool.
+
+The [`@mcpose/dlp` page](/docs/v3/packages/dlp/) has the details.
+
+## The full changelog [#changelog]
+
+Every change, with its issue number, is in the [3.2.0 section of the library changelog](https://github.com/amir-gorji/mcpose/blob/main/CHANGELOG.md#320---2027-01-01).

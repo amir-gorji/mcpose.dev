@@ -103,7 +103,7 @@ It implements a `NodeOAuthProvider` that does what VS Code does for a remote MCP
 - `connectWithBrowserAuth` connects with `StreamableHTTPClientTransport` and the provider; on the first run the transport throws `UnauthorizedError` after opening the browser, the code is exchanged with `finishAuth(code)`, and a fresh transport reconnects with the saved token.
 - On later runs the persisted tokens are reused directly, with the transport refreshing them transparently.
 
-Start it from the repository root:
+Start it from the repository root, after `pnpm install` and `pnpm build`:
 
 ```bash title="terminal" copy="commands"
 pnpm --filter mcpose-examples oauth-upstream-client

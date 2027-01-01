@@ -3,19 +3,21 @@ title: "@mcpose/policy"
 description: "Role rules, sensitivity gates, and shared tool/prompt call budgets."
 ---
 
-`@mcpose/policy@1.0.0` gates tool calls and prompt fetches with pure, synchronous rules.
+`@mcpose/policy@1.0.2` gates tool calls and prompt fetches with pure, synchronous rules.
 An explicit deny wins over every allow; no matching allow denies the call.
 
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/policy@^1
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/policy@^1.0.2
 ```
 
 ## Configure rules
 
 This example exports proxy options for an HTTP host whose `resolveIdentity` authenticates callers and supplies their roles.
 Pass `proxyOptions` as the second argument to `startHttpProxy` and wire `onSessionClosed` in its third argument.
+There, set `validateSession` beside `resolveIdentity`, so that a session id alone does not carry the roles.
+`allowedTools` needs `mcpose` 3.2.0 or newer.
 
 ```ts title="policy.ts" check
 import type { ProxyOptions, HttpProxyOptions } from 'mcpose';
@@ -34,6 +36,8 @@ const policy = createPolicyMiddleware({
 
 export const proxyOptions = {
   name: 'policy-gateway',
+  // The tools that exist for the client. The rules decide who may call them.
+  allowedTools: ['search', 'summary', 'delete_index'],
   toolMiddleware: [policy.middleware],
   promptMiddleware: [policy.promptMiddleware],
 } satisfies ProxyOptions;
@@ -44,16 +48,19 @@ export const lifecycle = {
 ```
 
 `roles` and `tools` accept exact-name arrays or the bare wildcard `'*'`, never `['*']` or glob patterns.
-Empty rule IDs, array wildcards, and invalid denied tiers throw during construction.
+Empty rule IDs, array wildcards, bare strings, unknown effects, and invalid denied tiers throw during construction.
 In mesh mode match public names such as `docs__search`.
 Prompt names use the same `tools` rule field.
 
 ## Identity, tiers, and budgets
 
-A missing identity produces `IDENTITY_UNRESOLVED`.
-RBAC refusal produces `POLICY_DENIED`; a sensitivity rule can only subtract access after an allow and produces `SENSITIVITY_BLOCKED`.
+A call without an identity produces `IDENTITY_UNRESOLVED` when every allow rule for that name requires a role.
+An allow rule with `roles: '*'` admits an anonymous caller.
+Any other RBAC refusal produces `POLICY_DENIED`; a sensitivity rule can only subtract access after an allow and produces `SENSITIVITY_BLOCKED`.
 Unmapped names have tier `high` when sensitivity rules are enabled.
 The decision is recorded in `ctx.policy` before delegation or rejection.
+Its `ruleId` names your rule on an allow and on an explicit deny, and [audit records it](/docs/v3/packages/audit/#rule-id).
+A refusal by tier, by budget, for a missing identity, or because no rule matched names no rule.
 
 Tools and prompts share one in-memory budget per session and middleware handle.
 Calls without a session ID are not counted; the budget is not a distributed quota or a monetary cost limit.
@@ -66,4 +73,10 @@ Put the audit observer last: `toolMiddleware: [policy.middleware, audit.middlewa
 It then records refused calls as well as successful ones.
 Do not put protected tools in `passThroughTools`: pass-through skips policy and consent because they are gates, not observers.
 Rules gate execution; they do not hide catalog entries.
-Use `hiddenTools` or `listToolsMiddleware` separately for discovery.
+Use [`allowedTools`](/docs/v3/concepts/allowed-tools/) for what exists, and `listToolsMiddleware` to tailor the listing per caller.
+
+## What it does not do [#limits]
+
+- Rules match roles and names, not arguments, so they cannot tell two calls of one tool apart.
+- There is no approval step: a call is allowed or refused, and nothing waits for a person.
+- Resource reads are not covered.

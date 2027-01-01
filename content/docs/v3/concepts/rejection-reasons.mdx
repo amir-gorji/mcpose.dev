@@ -11,11 +11,11 @@ All eleven reasons below are implemented in v3.
 
 | Reason | Producer / meaning |
 | --- | --- |
-| `TOOL_HIDDEN` | Core: direct or dispatcher-mediated call to a hidden tool. |
+| `TOOL_HIDDEN` | Core: call to a tool that is not on [`allowedTools`](/docs/v3/concepts/allowed-tools/) or is on `hiddenTools`, directly or through a dispatcher you declared. |
 | `RESOURCE_HIDDEN` | Core: read of a hidden public resource URI. |
 | `BACKEND_UNROUTABLE` | Mesh: invalid name or URI prefix, unknown backend, or unsupported target surface. |
-| `POLICY_DENIED` | Policy: explicit deny or no matching allow. |
-| `IDENTITY_UNRESOLVED` | Policy: no host-resolved caller identity. |
+| `POLICY_DENIED` | Policy: explicit deny or no matching allow. Also the `@mcpose/dlp` egress guard. |
+| `IDENTITY_UNRESOLVED` | Policy: no caller identity, and every allow rule for that name requires a role. |
 | `CONSENT_MISSING` | Consent: missing identity, grant, or successful resolver result. |
 | `SENSITIVITY_BLOCKED` | Policy: denied sensitivity tier. |
 | `DELEGATION_INVALID` | Core: malformed wire chain or a detected caller loop. |
@@ -28,6 +28,13 @@ All eleven reasons below are implemented in v3.
 Tool and prompt gates throw inside their pipelines, so an outer audit observer records `outcome: 'rejected'` and the reason.
 Place the audit handle last in each proxy middleware array.
 A plain error without a structured rejection reason is recorded as `outcome: 'error'`.
+When the decision on `ctx.policy` names a rule, the event carries it as [`ruleId`](/docs/v3/packages/audit/#rule-id).
+
+A rejection is a decision of this proxy.
+An error that arrives from a backend is recorded as `outcome: 'error'`, even when its data carries a `rejectionReason`.
+The client still receives that reason.
+With chained mcpose proxies, a refusal is `rejected` at the proxy that made it and `error` at every proxy in front of it.
+This needs `mcpose` and `@mcpose/audit` 3.2.0; earlier versions recorded such an error as a rejection.
 `includeRejections: false` opts out of recording refusals.
 HTTP limits and authentication failures happen before tool execution and do not automatically become tool audit events.
 

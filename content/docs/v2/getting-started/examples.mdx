@@ -3,7 +3,7 @@ title: "Examples"
 description: "Worked examples of common proxy setups."
 ---
 
-Runnable, well-commented examples live in the repository's [`examples/`](https://github.com/amir-gorji/mcpose/tree/main/examples) directory.
+Runnable, well-commented examples live in the repository's [`examples/`](https://github.com/amir-gorji/mcpose/tree/v2.1.1/examples) directory.
 Each example is a self-contained TypeScript file.
 The examples resolve the workspace packages directly, so they run against your checkout instead of a published build.
 
@@ -11,9 +11,9 @@ The examples resolve the workspace packages directly, so they run against your c
 
 | File | What it shows |
 | --- | --- |
-| [`governance-proxy.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/governance-proxy.ts) | Governance features: `hiddenTools`, `passThroughTools`, and `onTelemetry`. Self-contained, uses `createMockBackendClient`, so no upstream server is needed. |
-| [`oauth-upstream-client.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/oauth-upstream-client.ts) | Connecting to an OAuth-protected remote MCP server from Node: dynamic client registration, PKCE, browser authorization, and persisted tokens with automatic refresh. Needs an OAuth-capable upstream MCP server. |
-| [`pii-redaction-audit.ts`](https://github.com/amir-gorji/mcpose/blob/main/examples/pii-redaction-audit.ts) | A transformer composed with an observer: PII redaction inside audit middleware over HTTP/SSE, with per-session identity resolution. Needs an upstream MCP server. |
+| [`governance-proxy.ts`](https://github.com/amir-gorji/mcpose/blob/v2.1.1/examples/governance-proxy.ts) | Governance features: `hiddenTools`, `passThroughTools`, and `onTelemetry`. Self-contained, uses `createMockBackendClient`, so no upstream server is needed. |
+| [`oauth-upstream-client.ts`](https://github.com/amir-gorji/mcpose/blob/v2.1.1/examples/oauth-upstream-client.ts) | Connecting to an OAuth-protected remote MCP server from Node: dynamic client registration, PKCE, browser authorization, and persisted tokens with automatic refresh. Needs an OAuth-capable upstream MCP server. |
+| [`pii-redaction-audit.ts`](https://github.com/amir-gorji/mcpose/blob/v2.1.1/examples/pii-redaction-audit.ts) | A transformer composed with an observer: PII redaction inside audit middleware over HTTP/SSE, with per-session identity resolution. Needs an upstream MCP server. |
 
 ## Run them [#run]
 
@@ -21,9 +21,10 @@ From the repository root, install dependencies and run an example with `tsx`:
 
 ```bash title="terminal" copy="commands"
 # From the repository root:
+git checkout v2.1.1
 pnpm install
 pnpm --filter mcpose-examples governance-proxy        # governance (self-contained, no upstream needed)
-pnpm --filter mcpose-examples oauth-upstream-client   # OAuth against a remote MCP server
+npx tsx examples/oauth-upstream-client.ts             # OAuth against a remote MCP server
 pnpm --filter mcpose-examples pii-redaction-audit     # PII redaction + audit (needs an upstream MCP server)
 ```
 

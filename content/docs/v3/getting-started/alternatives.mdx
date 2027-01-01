@@ -3,7 +3,7 @@ title: "Alternatives and trade-offs"
 description: "Four honest ways to get cross-cutting concerns onto MCP tool calls, including the cases where mcpose is the wrong one."
 ---
 
-MCP has no dominant governance vendor to compare against, so the comparison that matters is against what you are probably already doing.
+The comparison that matters is against what you are probably already doing.
 Every option below is a real thing teams ship. Each row says when to pick it.
 
 ## Write it into the MCP server you already own [#hardcode]
@@ -29,7 +29,7 @@ Terminate HTTP at Kong, Envoy, or an AI gateway and apply policy there.
 
 **Pick this when** what you need is rate limiting, TLS termination, WAF, multi-tenant quota, or anything else that is genuinely an HTTP concern. A gateway is better at those than mcpose will ever be, and you probably already run one.
 
-**What it costs** is that a gateway sees HTTP bodies, not MCP semantics. It cannot read `req.params.name`, cannot resolve a sensitivity tier per tool, and cannot record a structured rejection reason, because at that layer none of those exist. It also does not apply to stdio at all, and stdio is how most MCP servers are run locally today.
+**What it costs** is that a gateway that does not parse MCP sees a JSON-RPC body, not a tool call. It cannot filter `tools/list`, cannot refuse one tool for one role, and cannot record a structured rejection reason. It also does not apply to stdio at all, and stdio is how most MCP servers are run locally today.
 
 ## mcpose [#mcpose]
 
@@ -46,7 +46,7 @@ A transparent proxy between the client and the upstream, with the concerns as co
 - A peer dependency on the MCP SDK, and a second place where identity is resolved.
 
 <Note kicker="Note · no benchmark">
-We do not publish a latency figure for the proxy hop, because there is no benchmark suite in the repository and a number produced by a hand-run would be marketing rather than engineering.
+We do not publish a latency figure for the proxy hop, because the repository has no benchmark for it and a number produced by a hand-run would be marketing rather than engineering.
 If the overhead matters for your workload, measure it: wrap a no-op middleware, drive your own tool mix, and compare against the upstream directly. That is the only number that describes your deployment.
 </Note>
 
@@ -56,5 +56,6 @@ The short version, expanded from [the introduction](/docs/v3/getting-started/int
 
 - **One server, no cross-cutting concerns.** A plain proxy, or nothing at all, is simpler.
 - **The concern is an HTTP concern.** Use the gateway you already run.
+- **You need a person to approve a call.** 3.x allows or refuses a call, and nothing waits for an answer.
 - **Node older than 20.** Not supported.
 - **You need a managed compliance archive.** mcpose deliberately does not own storage; see [ADR-0001](/docs/v3/project/adrs/) and [Removing mcpose](/docs/v3/project/removing-mcpose/).

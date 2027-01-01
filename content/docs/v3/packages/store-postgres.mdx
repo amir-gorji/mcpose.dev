@@ -3,13 +3,13 @@ title: "@mcpose/store-postgres"
 description: "Postgres-backed session resume and SSE replay."
 ---
 
-`@mcpose/store-postgres@0.1.0` supplies a persistent SSE `EventStore` and a `SessionRegistry`.
+`@mcpose/store-postgres@0.1.1` supplies a persistent SSE `EventStore` and a `SessionRegistry`.
 Use both so a reconnect on another process can restore the session before replaying its events.
 
 ## Install
 
 ```bash
-npm install mcpose@^3 @modelcontextprotocol/sdk@^1.17.0 @mcpose/store-postgres@0.1.0 pg@^8
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0 @mcpose/store-postgres@^0.1.1 pg@^8
 ```
 
 ## Configure HTTP storage
@@ -30,7 +30,7 @@ await eventStore.init();
 await sessionRegistry.init();
 const upstream = await createBackendClient({ command: 'node', args: ['./server.mjs'] });
 
-await startHttpProxy(upstream, { name: 'postgres-gateway' }, {
+await startHttpProxy(upstream, { name: 'postgres-gateway', allowedTools: ['search'] }, {
   port: 8080,
   eventStore,
   sessionRegistry,

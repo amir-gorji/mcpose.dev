@@ -12,30 +12,38 @@ This guide details breaking changes and required upgrades.
 ## Package Structure
 
 In v2, middleware and audit were provided by `mcpose`, `@mcpose/audit`, and `@mcpose/testing`.
-In v3, capability packages are split into focused modules:
+In v3, capability packages are split into focused modules.
+The [changelog](/docs/v3/project/changelog/) lists their current versions.
 
-- `mcpose@3.0.0`: Core proxy, stdio and HTTP transports, and middleware runtime.
-- `@mcpose/policy@1.0.0`: Deny-by-default role rules, sensitivity tiers, and call budgets.
-- `@mcpose/consent@1.0.0`: Host-resolved GDPR and CCPA consent gate.
-- `@mcpose/audit@3.0.0`: Tamper-evident HMAC chains, Merkle proofs, and signed session manifests (Audit format v2).
-- `@mcpose/testing@3.0.0`: Strict compliance and integrity assertions.
-- `@mcpose/otel@0.1.0`: OpenTelemetry span adapter for `onTelemetry`.
-- `@mcpose/store-redis@0.1.0`: Redis-backed event store and session registry for multi-instance restarts.
-- `@mcpose/store-postgres@0.1.0`: Postgres-backed event store and session registry.
+- `mcpose`: Core proxy, stdio and HTTP transports, and middleware runtime.
+- `@mcpose/policy`: Deny-by-default role rules, sensitivity tiers, and call budgets.
+- `@mcpose/consent`: Host-resolved GDPR and CCPA consent gate.
+- `@mcpose/audit`: Tamper-evident HMAC chains, Merkle proofs, and signed session manifests (Audit format v2).
+- `@mcpose/testing`: Consistency assertions over an audit trail.
+- `@mcpose/dlp`: Built-in detection of personal data and secrets, redaction, and an egress guard. Added after 3.0.0.
+- `@mcpose/otel`: OpenTelemetry span adapter for `onTelemetry`.
+- `@mcpose/store-redis`: Redis-backed event store and session registry for multi-instance restarts.
+- `@mcpose/store-postgres`: Postgres-backed event store and session registry.
 
 ## Installation Upgrade
 
 Update package dependencies in your `package.json`:
 
 ```bash
-npm install mcpose@^3.0.0 @modelcontextprotocol/sdk@^1.17.0
+npm install mcpose@^3.2.0 @modelcontextprotocol/sdk@^1.17.0
 ```
 
 If you use audit and policy:
 
 ```bash
-npm install @mcpose/audit@^3.0.0 @mcpose/policy@^1.0.0
+npm install @mcpose/audit@^3.2.0 @mcpose/policy@^1.0.2
 ```
+
+## List the Tools That May Exist
+
+Set `allowedTools` in the upgraded proxy, so that a tool nobody listed is neither offered nor forwarded.
+The option is new in 3.2.0, and the next major is closed by default.
+See [Allowed tools](/docs/v3/concepts/allowed-tools/).
 
 ## Required Proxy Name
 
@@ -46,6 +54,7 @@ This identifier identifies your proxy in client handshakes and audit manifests:
 await startProxy(backend, {
   name: 'production-proxy',
   version: '1.0.0',
+  allowedTools: ['search', 'get_issue'],
   toolMiddleware: [withLogging],
 });
 ```
@@ -72,7 +81,7 @@ Key format changes:
 - Per-event ciphertext keys bound to session and sequence position with AES-GCM AAD.
 
 > [!IMPORTANT]
-> Audit format v1 archives cannot be verified by `@mcpose/audit@3.0.0`.
+> Audit format v1 archives cannot be verified by `@mcpose/audit` 3.x.
 > Maintain a pinned `@mcpose/audit@2.x` verifier to validate historical format v1 session logs.
 
 ## Lifecycle and Shutdown
@@ -133,7 +142,7 @@ Proxy name/version appear separately as `ctx.proxy`; policy decisions are record
 ## Mesh resources and persistent sessions
 
 Named backends expose tools and prompts as `key__name` and resources as `mcpose://key/upstreamUri`.
-Backend keys are validated identifiers without `__`; unroutable names and URIs fail explicitly.
+Backend keys are validated identifiers without `__`, and without a trailing `_` when the backend offers tools or prompts; unroutable names and URIs fail explicitly.
 Mesh resource templates and subscriptions are still unavailable.
 
 Pair a persistent event store with a session registry to restore HTTP negotiation and replay after restart.
