@@ -4,6 +4,7 @@ import styles from './capabilities.module.css';
    row in docs/hold/claims.md of the library, and must not say more than it. */
 const STABLE = 'mcpose 3.x, stable';
 const HOLD = '@mcpose/hold, experimental';
+const DLP = '@mcpose/dlp, new';
 
 const CAPABILITIES = [
   {
@@ -40,7 +41,7 @@ const CAPABILITIES = [
     title: 'Redact and shape',
     description:
       'Redact the personal data and secrets that built-in detectors find in tool results, and change results and the tool catalog before the client sees them.',
-    parts: [STABLE],
+    parts: [STABLE, DLP],
   },
 ] as const;
 
