@@ -86,7 +86,7 @@ result       VERIFIED up to seq 21
 `verifyTrail` returns the same result as an object.
 Give it the lines as text, because a repeated key cannot be seen in parsed values.
 
-```ts title="verify.ts"
+```ts title="verify.ts" check
 import { createPublicKey } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { verifyTrail } from '@mcpose/hold';

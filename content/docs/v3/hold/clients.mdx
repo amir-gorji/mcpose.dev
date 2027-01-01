@@ -31,7 +31,7 @@ Until there are results, rely on a person who answers within the wait, or on a l
 The result of a held call carries `_meta["mcpose/hold"]`.
 Your loop can read it and call again with the same arguments, and does not leave that step to the model:
 
-```ts title="call-and-wait.ts"
+```ts title="call-and-wait.ts" check
 import { setTimeout } from 'node:timers/promises';
 import type { Client } from '@modelcontextprotocol/client';
 
