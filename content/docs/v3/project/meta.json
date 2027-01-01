@@ -1,6 +1,7 @@
 {
   "title": "Project",
   "pages": [
+    "direction",
     "roadmap",
     "changelog",
     "adrs",

@@ -35,7 +35,9 @@
   margin: 0;
 }
 
+/* A line of its own, so the two halves of the motto never break apart. */
 .headlineAccent {
+  display: block;
   color: var(--color-accent);
 }
 

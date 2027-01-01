@@ -1,0 +1,90 @@
+---
+title: "Hold threat model"
+description: "Whom @mcpose/hold trusts, what it defends against, where that ends, and the eight classes of case it is known to miss."
+---
+
+Decide whether `@mcpose/hold` fits your case before you rely on it.
+This page says whom it trusts, what it defends against, and where that ends.
+
+<Experimental />
+
+## Who is trusted [#trust]
+
+- **Trusted:** the wrapper process, the policy file, the ledger, the keys, the operator who owns them, and the approvers.
+- **Not trusted:** the client and the model behind it, all arguments, all results, and what a server says about itself and its tools.
+- **Relied on, and not checked:** that the server does what it was sent, and that it reports the outcome truthfully.
+
+## What it defends against [#defends]
+
+- A model that was misled, for example by text in a tool result, into a call that it should not make.
+- A client that retries, rewords, splits, races, or replays calls.
+  A reworded call is only recognised where the policy names the fields that matter.
+- A server whose answer is lost, comes late, or is an error after the effect.
+- A policy or a tool definition that changes while an approval waits.
+- Somebody who changes, removes, inserts, or moves records and does not have the signing key, up to the newest checkpoint that was kept outside.
+
+## Where it ends [#ends]
+
+### On the same machine [#same-machine]
+
+- **The same operating-system user.**
+  An agent that runs commands as the user who owns the state directory can read the keys, change the files, write the ledger, and run the commands that approve and resolve.
+  The policy can refuse approvals by the local command, and that does not stop a program that writes the files directly.
+  The answer is [another user for the wrapper](/docs/v3/hold/approvals/#separate-users).
+- **The token of the approver.**
+  The trail says that somebody presented the token.
+  Whoever can read the token file is that approver.
+- **The port of the endpoint.**
+  While the approval endpoint is down, another local program can take its port and read the token of whoever connects.
+
+### Time [#time]
+
+- **The clock.**
+  Holds, deadlines, and limits go by the clock of this host.
+  A clock that is ahead frees a limit early, and a clock that is behind lets an approval live longer.
+  The approval still sends one call at most.
+- **The send deadline over HTTP.**
+  A call is handed over within 2 seconds of its record, or not at all.
+  Over HTTP it can leave a little later, when a new connection is slow to open.
+
+### People [#people]
+
+- **An `ask` without an approver can only expire.**
+- **The approver.**
+  The trail shows that what was sent is what was approved, and not that the approval was wise.
+  Many holds can wear an approver down.
+- **The operator.**
+  Whoever has the signing key and the ledger can write another history.
+  A checkpoint that was copied to a place out of their reach shows it.
+
+### The records [#records]
+
+- **Arguments and results are in clear** in the ledger file, and there is no command to erase them.
+- **The state beside the trail.**
+  Somebody who can write the ledger file can change the total of a limit directly.
+
+### Not tested [#not-tested]
+
+- Loss of power. The tests kill processes, not machines.
+- More than one host, and network disks. Neither is supported.
+- Systems other than Linux.
+- Live models.
+
+## Known misses [#known-misses]
+
+These eight classes of case are not stopped or not seen.
+A test checks for each that it still happens, so that this list cannot drift from the code.
+
+| | What is missed | What to do |
+| --- | --- | --- |
+| K1 | A call sent around the wrapper has its effect, and the trail shows nothing. | Keep the credential of the server with the wrapper, and out of the agent's reach. |
+| K2 | A reworded call counts as a new one, when no `identityFields` are declared and no unknown outcome is open. | Declare `identityFields` for tools where a repeat does harm, and set a limit on them. |
+| K3 | Repeated keys or lost digits in the client's JSON are not seen, because the wrapper decides on the parsed value. | Send large or exact numbers as decimal strings where the server accepts them. |
+| K4 | Records removed after the newest outside checkpoint are not missed. | Copy checkpoints often to a place that the writer of the ledger cannot change. |
+| K5 | An older copy of the ledger that is put back verifies, and its limits and approvals are back. | Keep a checkpoint outside, and compare it with the ledger after every restore. |
+| K6 | A process of the same user approves its own call, when the policy allows that. | Leave `approval.sameUser` at `"refuse"`, and use the endpoint with the wrapper under its own user. |
+| K7 | A server that reports success without acting is believed. | Compare important actions with the server's own records. |
+| K8 | A tool wrongly declared as a `read` has no record from before it was sent. | Leave a tool as `change` unless you have checked that it changes nothing. |
+
+The sources are the [threat model](https://github.com/amir-gorji/mcpose/blob/main/docs/hold/threat-model.md) and the [known misses](https://github.com/amir-gorji/mcpose/blob/main/docs/hold/known-misses.md) in the library repository.
+To report a hole that is not on this page, use the [security policy](/docs/v3/project/security/).

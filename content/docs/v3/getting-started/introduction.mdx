@@ -3,17 +3,25 @@ title: "Introduction"
 description: "What mcpose is, who it is for, and what it can do."
 ---
 
-mcpose is an audit, policy, and control plane for MCP.
-It is for teams that run agents against regulated systems, or against MCP servers they do not own, and that have to answer who made a call, whether it was allowed, and what happened.
+Put one place in charge of which tool calls an agent may make, and keep a record of them.
+mcpose is for teams that run agents against regulated systems, or against MCP servers they do not own, and that have to answer who made a call, whether it was allowed, and what happened.
 
 ## What mcpose is [#what]
 
-mcpose is a transparent proxy between an LLM client and an upstream MCP server.
+`mcpose` 3.x is a transparent proxy between an LLM client and an upstream MCP server.
 It relays tools, prompts, and resources, and routes the calls through composable middleware.
 It [does not relay everything else](/docs/v3/concepts/proxy-model/#relays) that MCP defines, such as sampling, elicitation, and resource subscriptions.
 The client sees a normal MCP server.
 The upstream sees a normal MCP client.
 Nothing about the upstream changes.
+
+## The experimental part: a hold [#hold]
+
+The proxy allows or refuses a call, and nothing waits.
+[`@mcpose/hold`](/docs/v3/hold/) is a separate command for calls that are hard to undo.
+It holds a risky call until a person you named says yes, adds up amounts and numbers of calls over time, and records a changing call before it is sent.
+It is experimental, 0.x, and needs none of the other packages.
+The rest of this page is about the stable proxy.
 
 ## Capability map [#problems]
 
@@ -44,7 +52,7 @@ Every rejected call carries a structured [`RejectionReason`](/docs/v3/concepts/r
 ## When not to use mcpose [#when-not]
 
 - You are wrapping a single server with no cross-cutting concerns: a plain proxy is simpler.
-- You need a person to approve a call before it runs: 3.x allows or refuses a call, and nothing waits.
+- You need a person to approve a call before it runs: 3.x allows or refuses a call, and nothing waits. The experimental [`@mcpose/hold`](/docs/v3/hold/) holds calls.
 - Your environment runs Node.js older than 20: mcpose requires Node.js 20+.
 
 ## Released in v3
@@ -57,7 +65,7 @@ See [Upgrade to 3.2.0](/docs/v3/migration/upgrade-to-3-2/).
 
 ## Known limits [#limits]
 
-mcpose 3.x has no approval step and no rules on arguments, and some controls work over HTTP only.
+mcpose 3.x has no approval step of its own and no rules on arguments, and some controls work over HTTP only.
 Read the [known limits of 3.x](/docs/v3/project/roadmap/#known-limits) before you rely on it.
 
 ## Origin [#origin]
@@ -117,6 +125,11 @@ Each package publishes independently and has its own README on npm.
     href="/docs/v3/packages/store-postgres/"
     title="@mcpose/store-postgres →"
     body="Postgres-backed session resume and SSE replay."
+  />
+  <LinkCard
+    href="/docs/v3/hold/"
+    title="@mcpose/hold →"
+    body="Experimental, 0.x: hold risky tool calls for approval, limit them over time, and prove what happened."
   />
 </LinkCards>
 

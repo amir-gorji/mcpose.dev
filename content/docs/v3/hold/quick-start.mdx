@@ -1,0 +1,249 @@
+---
+title: "Hold quick start"
+description: "From an empty directory to a tool call that @mcpose/hold holds, a person approves, and a public key proves."
+---
+
+Hold a tool call, approve it as another person, and check the record of it.
+You need a terminal, and no MCP client: a test server with two tools and a small script stand in for your server and your agent.
+
+<Experimental />
+
+## What you need [#prerequisites]
+
+- Node.js `22.13` or newer, because the package uses the built-in `node:sqlite` module.
+- Linux. It is built to run on macOS too, which is not tested, and Windows is not supported in 0.x.
+- `@modelcontextprotocol/server` and `@modelcontextprotocol/client` `^2.6.0`, the official MCP SDK, which you install yourself.
+
+## 1. Install [#install]
+
+```bash title="terminal" copy="commands"
+mkdir hold-demo && cd hold-demo
+npm init -y
+npm install @mcpose/hold @modelcontextprotocol/server @modelcontextprotocol/client
+```
+
+Save the test server.
+It writes each volume that it "deletes" into `deleted.txt`, so you can see what really happened.
+
+```js title="server.mjs"
+import { appendFileSync } from 'node:fs';
+import { Server } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+
+const inputSchema = { type: 'object', properties: { id: { type: 'string' } } };
+const tools = [
+  { name: 'volume_list', description: 'List the volumes.', inputSchema },
+  { name: 'volume_delete', description: 'Delete a volume.', inputSchema },
+];
+
+serveStdio(() => {
+  const server = new Server(
+    { name: 'volumes', version: '1.0.0' },
+    { capabilities: { tools: {} } },
+  );
+  server.setRequestHandler('tools/list', () => ({ tools }));
+  server.setRequestHandler('tools/call', ({ params }) => {
+    if (params.name === 'volume_list') return text('vol-1, vol-2');
+    appendFileSync('deleted.txt', `${params.arguments.id}\n`);
+    return text(`deleted ${params.arguments.id}`);
+  });
+  return server;
+});
+
+const text = (value) => ({ content: [{ type: 'text', text: value }] });
+```
+
+Save the script that stands in for the agent.
+It starts the wrapper as an MCP client does, and calls one tool.
+
+```js title="call.mjs"
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+
+const [name, id] = process.argv.slice(2);
+const client = new Client({ name: 'try-it', version: '1.0.0' });
+await client.connect(
+  new StdioClientTransport({
+    command: 'npx',
+    args: ['mcpose-hold', 'wrap', '--', 'node', 'server.mjs'],
+  }),
+);
+const result = await client.callTool({ name, arguments: { id } });
+console.log(result.content[0].text);
+await client.close();
+```
+
+## 2. Record [#record]
+
+```bash title="terminal" copy="commands"
+npx mcpose-hold init -- node server.mjs
+```
+
+`init` asks the server for its tools, and creates `~/.local/state/mcpose-hold` with keys, a ledger, and a draft policy.
+It prints the configuration for an MCP client and the next steps.
+The draft is in observe mode, which lets everything through and records it:
+
+```text title="output" copy="none"
+$ node call.mjs volume_delete vol-1
+deleted vol-1
+
+$ npx mcpose-hold report
+verify  VERIFIED up to seq 4, as far as this file goes
+
+calls since the ledger began
+TOOL           CALLS  SUCCEEDED  FAILED  UNKNOWN  NO OUTCOME YET  REFUSED
+volume_delete  1      1          0       0        0               0
+
+in observe mode, what the policy would have done
+RULE                 ASKED  REFUSED  TOOLS
+tools.volume_delete  0      1        volume_delete
+
+nothing is open
+```
+
+## 3. Turn on a hold [#hold]
+
+Replace the draft policy.
+This one opens `volume_list`, and `volume_delete` needs a yes:
+
+```json title="~/.local/state/mcpose-hold/policy.json"
+{
+  "version": 1,
+  "mode": "enforce",
+  "identity": "agent",
+  "upstream": "volumes",
+  "tools": {
+    "volume_list": { "effect": "read", "decision": "allow" },
+    "volume_delete": { "effect": "change", "decision": "ask" }
+  }
+}
+```
+
+Name an approver, make the policy the active one, and start the approval endpoint:
+
+```bash title="terminal 1" copy="commands"
+(umask 077; npx mcpose-hold approver add dana > dana-token)
+npx mcpose-hold policy activate
+npx mcpose-hold approvals serve
+```
+
+In a second terminal, the agent calls the tool, and waits:
+
+```bash title="terminal 2" copy="commands"
+node call.mjs volume_delete vol-2
+```
+
+In a third terminal you are Dana.
+Look at what waits, within 45 seconds, and approve it:
+
+```text title="terminal 3" copy="none"
+$ npx mcpose-hold holds --url http://127.0.0.1:7465 --token-file dana-token
+HOLD              TOOL           IDENTITY     OPENED                EXPIRES               STATE
+H-RK74-QTMA-GGH7  volume_delete  local/agent  2027-01-01T06:29:25Z  2027-01-01T06:44:25Z  pending (client waiting)
+
+$ npx mcpose-hold approve H-RK74-QTMA-GGH7 --url http://127.0.0.1:7465 --token-file dana-token
+HOLD H-RK74-QTMA-GGH7                  expires 15 min after opening, at 2027-01-01T06:44:25.061Z
+tool        volume_delete              upstream    volumes
+identity    local/agent                rule        tools.volume_delete
+reason      the rule for this tool says ask
+fields      none
+arguments   {"id":"vol-2"}
+flags       none
+server text (untrusted)  "Delete a volume."
+Approve exactly this call? [y/N] y
+approved by dana over separate-principal. It is sent when the client next asks, once.
+```
+
+Now the second terminal prints `deleted vol-2`, and `deleted.txt` has a second line.
+
+If you were slower, the script printed that the call is held and has not run.
+Run it again with the same arguments, and it uses your approval.
+
+In this example the token lies in the agent's own directory, which is fine for a try and no protection.
+[Approve held calls](/docs/v3/hold/approvals/) says where approval is a real boundary.
+
+## 4. Prove it [#prove]
+
+Export the trail, and take the public key and the checkpoints with it:
+
+```bash title="terminal 3" copy="commands"
+npx mcpose-hold export > trail.jsonl
+cp ~/.local/state/mcpose-hold/keys/signing.pub ~/.local/state/mcpose-hold/checkpoints.jsonl .
+npx mcpose-hold verify trail.jsonl --public-key signing.pub --checkpoints checkpoints.jsonl
+```
+
+```text title="output" copy="none"
+ledger       1ee8ac6322afb04698cf12932e2e6815   format t1
+public key   sha256 2599782a56958801b960feb3dc0fe151e6172403c4c75374facf628e4772dcbc
+records      11     sealed through seq 10
+checkpoint   newest outside checkpoint: seq 10, matches
+chain        ok        hash chain and 11 seals verified with the public key
+keyed chain  not checked (no secret given)
+payloads     not checkable (no payload file given)
+calls        2 changing, 0 reads, 0 refused, 1 of them in observe mode
+holds        1 opened: 1 approved (1 separate-principal, 0 same-user), 0 declined, 0 expired
+open         none
+settled      0 actions settled unknown by deadline, 0 resolved
+conflicts    0, late answers 0
+not checked  authorization digests, the writer's clock, and the ledger's state tables
+relies on    the public key being the operator's, and the checkpoint or head having been kept outside the ledger
+not covered  traffic that did not pass through this wrapper
+result       VERIFIED up to seq 10
+```
+
+Change one word in the file, and `verify` names the record:
+
+```text title="output" copy="none"
+$ sed 's/"approver":"dana"/"approver":"eve"/' trail.jsonl > edited.jsonl
+$ npx mcpose-hold verify edited.jsonl --public-key signing.pub --checkpoints checkpoints.jsonl
+not covered  traffic that did not pass through this wrapper
+result       FAILED at seq 8: hash chain mismatch, the record was changed or records before it were removed
+```
+
+To clean up, stop the endpoint and delete `hold-demo` and `~/.local/state/mcpose-hold`.
+
+## Use your own server [#own-server]
+
+Put the command of your server after `--`:
+
+```bash title="terminal" copy="none"
+npx mcpose-hold init -- <server command>
+```
+
+`init` prints an entry for the configuration of your MCP client.
+Use it in place of the entry of the server, restart the client, and let it work for a while in observe mode.
+Then read the [report](/docs/v3/hold/report/), and write the [policy file](/docs/v3/hold/policy-file/) from what you see.
+
+One state directory belongs to one server.
+For a second server, give `init` another directory with `--state`.
+
+### A server over HTTP [#http]
+
+For a server that runs already, give its address, and the credential by the name of an environment variable:
+
+```bash title="terminal" copy="none"
+API_AUTH="Bearer <token>" npx mcpose-hold init --url https://mcp.example.com/mcp --header-env Authorization=API_AUTH
+```
+
+- `--header-file <header>=<file>` reads the value from a file with mode 0600 or 0400 instead.
+- The credential is in no record and no message, and it goes only to the address that you gave.
+  In another encoding it is not recognised.
+- Plain `http:` is accepted only to this machine, unless you pass `--allow-insecure-upstream`.
+- OAuth is not supported.
+- Give the credential to the wrapper only.
+  An agent that has it can go around the wrapper.
+
+## Next steps [#next]
+
+<LinkCards>
+  <LinkCard
+    href="/docs/v3/hold/policy-file/"
+    title="Hold policy file →"
+    body="Open, close, or hold each tool."
+  />
+  <LinkCard
+    href="/docs/v3/hold/approvals/"
+    title="Approve held calls →"
+    body="Name an approver, and keep the agent away from the approval."
+  />
+</LinkCards>

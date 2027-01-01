@@ -13,6 +13,7 @@ Only the latest minor release line receives security fixes.
 | Version | Supported |
 |---|---|
 | 3.x | Yes |
+| `@mcpose/hold` 0.x, experimental | The newest release only |
 | < 3.0 | No |
 
 ## Reporting a vulnerability [#reporting-a-vulnerability]
@@ -28,7 +29,7 @@ Please include as much of the following as you can:
 - A description of the issue and its impact.
 - The exact version (or commit) you tested against.
 - Steps to reproduce, or a proof of concept.
-- Any affected package: any of the nine published mcpose packages.
+- Any affected package: any published mcpose package.
 
 ## Response commitments [#response-commitments]
 
@@ -44,6 +45,7 @@ In scope:
 - The compliance assertions (`@mcpose/testing`).
 - Policy, consent, telemetry, and the Redis/Postgres adapters.
 - The detectors, result redaction, and egress guard (`@mcpose/dlp`).
+- The wrapper, the approval endpoint, the ledger, and the verifier (`@mcpose/hold`, experimental). Its [threat model](/docs/v3/hold/threat-model/) lists what is known already.
 
 Out of scope:
 

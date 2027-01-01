@@ -1,45 +1,36 @@
 import Link from 'next/link';
-import CopyButton from '@/components/copy-button';
-import HeroInteractive from './hero-interactive';
+import HeldCall from './held-call';
 import styles from './hero.module.css';
-
-const INSTALL_CMD = 'npm install mcpose @modelcontextprotocol/sdk';
 
 export default function Hero() {
   return (
     <div className={styles.hero}>
       <div className={styles.copyCol}>
-        <span className={styles.eyebrow}>Audit, policy, and control plane for MCP</span>
+        <span className={styles.eyebrow}>Control for risky MCP tool calls</span>
         <h1 className={styles.headline}>
-          Control MCP calls. <span className={styles.headlineAccent}>Prove what happened.</span>
+          Ask first. <span className={styles.headlineAccent}>Prove it after.</span>
         </h1>
         <p className={styles.lead}>
-          mcpose is a proxy between MCP clients and upstream servers. It identifies who is calling, decides what they may do, and records the call in a tamper-evident audit trail. For teams running agents against regulated systems, or against MCP servers they do not own.
+          Some tools of an AI agent delete, pay, or send. Put mcpose in front of the MCP server, decide which tool calls may run, and keep a record of the calls that went through it.
+        </p>
+        <p className={styles.lead}>
+          The stable proxy allows or refuses a call. The experimental @mcpose/hold also holds a call until a person you named says yes.
         </p>
         <div className={styles.actions}>
-          <Link href="/docs/v3/getting-started/quick-start/" className="btn btn-primary">
-            Get started
+          <Link href="/docs/v3/hold/quick-start/" className="btn btn-primary">
+            Try a hold (experimental)
           </Link>
-          <a href="#explore" className="btn btn-secondary">
-            Follow a call
-          </a>
-        </div>
-        <div className={styles.installBlock}>
-          <code className={styles.installCode} tabIndex={0} role="region" aria-label="Install command">
-            {INSTALL_CMD}
-          </code>
-          <CopyButton text={INSTALL_CMD} />
+          <Link href="/docs/v3/getting-started/quick-start/" className="btn btn-secondary">
+            Start with the stable proxy
+          </Link>
         </div>
         <div className={styles.metadata}>
-          TypeScript library / MIT / stdio + HTTP
+          Open source / MIT / TypeScript
         </div>
       </div>
 
       <div className={styles.visualCol}>
-        <HeroInteractive />
-        <p className={styles.caption}>
-          Each call is authorized, shaped, and recorded. The upstream stays unchanged.
-        </p>
+        <HeldCall />
       </div>
     </div>
   );

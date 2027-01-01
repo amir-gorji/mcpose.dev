@@ -1,0 +1,187 @@
+---
+title: "Approve held calls"
+description: "Name an approver for the held tool calls of an agent, see exactly what would be sent, and keep the agent away from the approval."
+---
+
+Name a person who answers for risky calls, and let them see exactly what would be sent.
+A call to a tool whose decision is `ask` is not sent before somebody approved it.
+
+<Experimental />
+
+## Where approval is a real boundary [#boundary]
+
+Decide this first, because it sets what a hold is worth.
+
+| How the approval is given | What it protects against | What it does not |
+| --- | --- | --- |
+| `mcpose-hold approve` as the user that also runs the agent, which the policy has to allow | A model that was misled into a tool call | A program that wants to get around it: it can approve by itself, read the keys, and change the files |
+| The approval endpoint, with the token where the agent's user can read it | The same | The same, because the agent can use the token |
+| The approval endpoint, with the wrapper under another operating-system user and the token out of the agent's reach | Also an agent that runs commands | Whoever becomes that user or `root`, or has the token |
+
+On a machine where the agent can run commands as you, a hold is a question to a person who pays attention, and not a lock.
+The [setup with separate users](#separate-users) is the last row.
+
+## Name an approver [#approver]
+
+An approver has a token of their own, and answers over a small HTTP endpoint on this machine.
+
+```bash title="terminal" copy="commands"
+(umask 077; mcpose-hold approver add dana > dana-token)
+mcpose-hold policy activate
+mcpose-hold approvals serve
+```
+
+The token is shown once, and only its hash is kept.
+Give it to Dana in a file that only Dana can read.
+
+An approver sees and answers only the calls of tools whose rule lists them under `approvers`, and of tools whose rule lists nobody.
+To take a token back, remove the approver from `policy.json` and activate the policy.
+
+## Answer a held call [#answer]
+
+```text title="output" copy="none"
+$ mcpose-hold holds --url http://127.0.0.1:7465 --token-file dana-token
+HOLD              TOOL           IDENTITY     OPENED                EXPIRES               STATE
+H-AGZG-AYC6-D6SA  volume_delete  local/agent  2027-01-01T06:25:09Z  2027-01-01T06:40:09Z  pending (client waiting)
+
+$ mcpose-hold approve H-AGZG-AYC6-D6SA --url http://127.0.0.1:7465 --token-file dana-token
+HOLD H-AGZG-AYC6-D6SA                  expires 15 min after opening, at 2027-01-01T06:40:09.701Z
+tool        volume_delete              upstream    volumes
+identity    local/agent                rule        tools.volume_delete
+reason      the rule for this tool says ask
+fields      none
+arguments   {"id":"vol-2"}
+flags       none
+server text (untrusted)  "Delete a volume."
+Approve exactly this call? [y/N] y
+approved by dana over separate-principal. It is sent when the client next asks, once.
+```
+
+- The approver is shown the whole call.
+  Characters that could steer a terminal or pass for others are shown as escapes, and listed under `flags`.
+- **One approval is for one exact call, and sends one call at most.**
+  Other arguments, another policy, or a changed tool definition need a new approval.
+- An approval sends nothing by itself.
+  The call is sent when the client asks, or asks again with the same arguments.
+- A hold and its approval expire, after 15 minutes by default.
+
+To say no, use `deny`, and the client is told:
+
+```text title="output" copy="none"
+$ mcpose-hold deny H-BQBV-FP4D-RK53 --url http://127.0.0.1:7465 --token-file dana-token
+denied by dana over separate-principal. It is not sent.
+```
+
+```text title="what the agent gets" copy="none"
+This call was declined by an approver (hold H-BQBV-FP4D-RK53). It has not run.
+```
+
+## What the agent sees while it waits [#waiting]
+
+The client waits up to 45 seconds by default.
+When somebody says yes in time, it gets the real result.
+When nobody has answered by then, it gets this:
+
+```text title="what the agent gets" copy="none"
+This call is held for approval by a person and has not run (hold H-34PF-R7KZ-K7MB). Call the same tool again later with exactly the same arguments to continue. Changing the arguments starts a new request.
+```
+
+- No reply to the client names a way to approve.
+- A client that gives up does not end the hold, and a later identical call joins it.
+- Whether a model calls again as the reply asks is not measured.
+  [Clients](/docs/v3/hold/clients/) has a loop that calls again by itself.
+
+## Approve as the same user [#same-user]
+
+Without `--url`, the commands work on the state directory directly.
+For a tool that changes something, `approve` is then refused, because any process of the same user can run it, the agent included:
+
+```text title="output" copy="none"
+$ mcpose-hold approve H-FGNS-DE3K-3QGX --yes
+mcpose-hold: H-FGNS-DE3K-3QGX: the policy does not accept an approval by the same operating-system user.
+Any process of this user can run this command, and that can include the agent.
+A tool that changes something therefore needs an approver with a token, over
+the approval endpoint: see approver add, approvals serve and approve --url.
+To accept that the agent may approve its own calls, set "sameUser" under
+"approval" in policy.json to "allow-agent-may-approve-itself", and activate it
+```
+
+With that setting, the trail names the channel `same-user`.
+Such an approval guards against a model that was misled, and not against a program that wants to get around it.
+
+## Keep the agent away from the approval [#separate-users]
+
+An agent that runs as the user who owns the state directory can read the keys, change the policy, and write an approval into the ledger itself.
+A real boundary needs separate operating-system users.
+This setup uses `holduser` for the wrapper, `agent` for the agent, and Dana's own account for the approver.
+
+**1. Create a user for the wrapper**, and a state directory that only it can enter:
+
+```bash title="terminal" copy="commands"
+sudo useradd --system --shell /usr/sbin/nologin holduser
+sudo install -d -o holduser -g holduser -m 0700 /var/lib/mcpose-hold /var/lib/mcpose-hold/infra
+sudo -u holduser mcpose-hold init --state /var/lib/mcpose-hold/infra -- /usr/bin/infra-server
+```
+
+**2. Let the agent's user start exactly this wrapper**, with `visudo`.
+Write the whole command.
+A rule that ends in `*` would also allow `approve`, `policy activate`, and any other server command.
+
+```text title="sudoers"
+agent ALL=(holduser) NOPASSWD: /usr/local/bin/mcpose-hold wrap --state /var/lib/mcpose-hold/infra -- /usr/bin/infra-server
+```
+
+In the configuration of the client, the command is `sudo`, with the arguments `-n`, `-u`, `holduser`, and then that same command line.
+
+**3. Run the endpoint as `holduser` too**, as a service that restarts:
+
+```bash title="terminal" copy="commands"
+sudo -u holduser mcpose-hold approvals serve --state /var/lib/mcpose-hold/infra
+```
+
+**4. Create the token as `holduser`, and hand it to Dana.**
+Keep it in an account or on a machine that the agent does not use.
+
+Then check who can read and write what:
+
+| Path | Owner | Mode |
+| --- | --- | --- |
+| The state directory | `holduser` | 0700 |
+| The keys, `ledger.db`, `checkpoints.jsonl`, and `policy.json` in it | `holduser` | 0600 |
+| `mcpose-hold`, Node.js, the server command, and every directory above them | `root` | Not writable by `agent` |
+| The token file of Dana | Dana's user | 0600 |
+
+- The agent's user must not be able to become `holduser`, `root`, or Dana in another way, for example through `sudo` without a password or membership in the `docker` group.
+- Give the credential of the server to `holduser` only, or the agent can call the server without the wrapper.
+
+[A script](https://github.com/amir-gorji/mcpose/blob/main/packages/hold/evidence/separate-user/run.sh) runs this setup in a Debian container, and tries 14 ways around it as the agent's user.
+All 14 failed when we ran it for this page, and the call that Dana approved went through.
+CI does not run it, and your machine is not that container, so check each step there.
+
+## Reach the endpoint from elsewhere [#network]
+
+The endpoint listens on `127.0.0.1:7465`, and it has no TLS of its own.
+Use an SSH tunnel, a VPN, or a reverse proxy that terminates TLS.
+
+**While the endpoint is down, another local program can take its port** and read the token of whoever connects.
+Where that matters, use a port below 1024, which ordinary users cannot take on most systems.
+
+An approver can also be a program of yours.
+Each request needs `Authorization: Bearer <token>`, and a `POST` needs `Content-Type: application/json` and a JSON body.
+
+| Request | What it does |
+| --- | --- |
+| `GET /v1/holds` | Lists the pending holds that this approver may answer. |
+| `GET /v1/holds/<id>` | The same for one, with `summary` and `authorizationDigest`. |
+| `POST /v1/holds/<id>/approve` | Approves. It needs the `authorizationDigest` of the summary that was shown. |
+| `POST /v1/holds/<id>/deny` | Says no. |
+
+## Be told about a held call [#notify]
+
+```json title="policy.json, one key"
+"notify": { "webhook": "https://chat.example/hooks/...", "includeSummary": false }
+```
+
+When a hold opens, the wrapper posts `holdId`, `tool`, `identity`, and `expiresAt` to that address.
+With `"includeSummary": true` it also posts all arguments of the call.
+The message is tried once, and the hold does not wait for it, so it is a hint and not proof of a hold.

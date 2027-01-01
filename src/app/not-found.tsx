@@ -15,6 +15,7 @@ export const metadata: Metadata = {
    and the two ways back in. Inline styles keep it a single self-contained file. */
 const NotFound = () => (
   <main
+    id="main-content"
     style={{
       minHeight: '100dvh',
       display: 'flex',

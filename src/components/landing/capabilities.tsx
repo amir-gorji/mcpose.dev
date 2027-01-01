@@ -1,35 +1,46 @@
 import styles from './capabilities.module.css';
 
+/* `parts` says which part of mcpose does it. Each sentence about the hold has a
+   row in docs/hold/claims.md of the library, and must not say more than it. */
+const STABLE = 'mcpose 3.x, stable';
+const HOLD = '@mcpose/hold, experimental';
+
 const CAPABILITIES = [
   {
-    title: 'Identify',
+    title: 'Decide',
     description:
-      'Resolve an identity once per HTTP session and stamp it on every request. Delegation chains carry the agents that the caller says handed off the call.',
+      'List the tools that may exist. Any other tool is neither offered nor called, also one that the server adds later.',
+    parts: [STABLE, HOLD],
   },
   {
-    title: 'Authorize',
+    title: 'Hold',
     description:
-      'Deny by default. Role rules, sensitivity tiers, and per-session call budgets decide which tools and prompts an identity may use.',
+      'A call that needs approval is not sent before somebody approved it. An approval is for one exact call, and sends one call at most.',
+    parts: [HOLD],
   },
   {
-    title: 'Require consent',
+    title: 'Limit',
     description:
-      'Put a fail-closed gate in front of calls for GDPR and CCPA workflows. Your application resolves consent. Anything but true refuses the call.',
+      'Cap what an agent can spend, delete, or send in a window of time. The total goes on over several processes and restarts.',
+    parts: [HOLD],
   },
   {
-    title: 'Shape',
+    title: 'Prove',
     description:
-      'Allow only the tools you list, add local ones, sanitize the catalog, strip request metadata, and transform results before they reach the client.',
+      'A call that changes something is recorded before it is sent. Others can check the exported trail offline with your public key.',
+    parts: [HOLD],
   },
   {
-    title: 'Record',
+    title: 'Identify and authorize',
     description:
-      'Chain tool and prompt calls, refusals included, into a tamper-evident audit trail. A signed replay manifest seals each HTTP session.',
+      'Resolve who is calling over HTTP. Role rules, call budgets for each session, and consent decide what they may do, and an audit trail records it.',
+    parts: [STABLE],
   },
   {
-    title: 'Verify and operate',
+    title: 'Redact and shape',
     description:
-      'Verify a trail with the signing secret, check its consistency in CI, export OpenTelemetry spans, and resume HTTP sessions after a restart with Redis or Postgres.',
+      'Redact the personal data and secrets that built-in detectors find in tool results, and change results and the tool catalog before the client sees them.',
+    parts: [STABLE],
   },
 ] as const;
 
@@ -38,10 +49,10 @@ export default function Capabilities() {
     <section aria-label="Capabilities" className={styles.section}>
       <div className={styles.header}>
         <h2 className={styles.heading}>
-          One control point for MCP.
+          Decide, hold, limit, and prove.
         </h2>
         <p className={styles.lede}>
-          Every tool call, prompt fetch, and resource read passes through the proxy. Turn on the controls you need.
+          Each control works on the calls that go through mcpose. The label says which part has it.
         </p>
       </div>
 
@@ -50,6 +61,11 @@ export default function Capabilities() {
           <div key={cap.title} className={styles.card}>
             <h3 className={styles.cardTitle}>{cap.title}</h3>
             <p className={styles.cardText}>{cap.description}</p>
+            <div className={styles.parts}>
+              {cap.parts.map((part) => (
+                <span key={part} className="tag">{part}</span>
+              ))}
+            </div>
           </div>
         ))}
       </div>

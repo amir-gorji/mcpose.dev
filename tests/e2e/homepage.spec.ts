@@ -5,52 +5,54 @@ test.describe('Homepage', () => {
     await page.goto('/');
 
     // Check title and meta
-    await expect(page).toHaveTitle('mcpose | Audit, policy, and control plane for MCP');
+    await expect(page).toHaveTitle('mcpose | Control risky MCP tool calls, and prove what happened');
 
     // Eyebrow and headline
-    await expect(page.locator('text=Audit, policy, and control plane for MCP').first()).toBeVisible();
-    await expect(page.locator('h1')).toContainText('Control MCP calls.');
-    await expect(page.locator('h1')).toContainText('Prove what happened.');
+    await expect(page.locator('text=Control for risky MCP tool calls').first()).toBeVisible();
+    await expect(page.locator('h1')).toContainText('Ask first.');
+    await expect(page.locator('h1')).toContainText('Prove it after.');
 
-    // Lead text
+    // The lead keeps the stable proxy and the experimental hold apart
     await expect(
       page.locator(
-        'text=It identifies who is calling, decides what they may do, and records the call in a tamper-evident audit trail.',
+        'text=The stable proxy allows or refuses a call. The experimental @mcpose/hold also holds a call until a person you named says yes.',
       ),
     ).toBeVisible();
 
-    // Install command
-    const installCode = page.locator('code:has-text("npm install mcpose @modelcontextprotocol/sdk")');
-    await expect(installCode).toBeVisible();
+    // Install commands, one for each part
+    await expect(page.locator('code:has-text("npm install mcpose @modelcontextprotocol/sdk")')).toBeVisible();
+    await expect(page.locator('code:has-text("npm install @mcpose/hold")')).toBeVisible();
 
     // Primary action
-    const getStartedLink = page.locator('a.btn-primary:has-text("Get started")');
-    await expect(getStartedLink).toBeVisible();
-    await expect(getStartedLink).toHaveAttribute('href', '/docs/v3/getting-started/quick-start/');
+    const holdLink = page.locator('a.btn-primary:has-text("Try a hold (experimental)")');
+    await expect(holdLink).toBeVisible();
+    await expect(holdLink).toHaveAttribute('href', '/docs/v3/hold/quick-start/');
 
     // Secondary action
-    const exploreLink = page.locator('a.btn-secondary:has-text("Follow a call")');
-    await expect(exploreLink).toBeVisible();
-    await expect(exploreLink).toHaveAttribute('href', '#explore');
+    const proxyLink = page.locator('a.btn-secondary:has-text("Start with the stable proxy")');
+    await expect(proxyLink).toBeVisible();
+    await expect(proxyLink).toHaveAttribute('href', '/docs/v3/getting-started/quick-start/');
   });
 
   test('renders all sections in expected order', async ({ page }) => {
     await page.goto('/');
 
     await expect(page.locator('main section > h2, main section > div > h2, main section > div > div > h2')).toHaveText([
-      'One control point for MCP.',
-      'Many upstreams. One audit trail.',
+      'Decide, hold, limit, and prove.',
+      'One stable part. One experiment.',
+      'The stable proxy: one pipeline for your rules.',
       'Follow a call through the proxy.',
+      'Many upstreams. One audit trail.',
       'Add capabilities as you need them.',
-      'Start with one upstream.',
+      'Start by watching one server.',
     ]);
     await expect(page.locator('section[aria-label="Capabilities"] h3')).toHaveText([
-      'Identify',
-      'Authorize',
-      'Require consent',
-      'Shape',
-      'Record',
-      'Verify and operate',
+      'Decide',
+      'Hold',
+      'Limit',
+      'Prove',
+      'Identify and authorize',
+      'Redact and shape',
     ]);
     await expect(page.locator('section[aria-label="Packages"] a:visible')).toHaveText([
       'mcpose',
@@ -62,6 +64,7 @@ test.describe('Homepage', () => {
       '@mcpose/otel',
       '@mcpose/store-redis',
       '@mcpose/store-postgres',
+      '@mcpose/hold',
     ]);
   });
 

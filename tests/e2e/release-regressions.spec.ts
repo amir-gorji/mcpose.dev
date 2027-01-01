@@ -21,3 +21,14 @@ test('long documentation titles wrap inside the article', async ({ page }) => {
   expect(bounds.length).toBeGreaterThan(0);
   expect(bounds.every(rect => rect.right <= 390)).toBe(true);
 });
+
+test('plain terminal output takes the colour of its frame', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/docs/v3/hold/quick-start/');
+  const output = page.locator('pre', { hasText: 'deleted vol-1' });
+  const colors = await output.evaluate((pre) => ({
+    pre: getComputedStyle(pre).color,
+    text: getComputedStyle(pre.querySelector('.line span')!).color,
+  }));
+  expect(colors.text).toBe(colors.pre);
+});

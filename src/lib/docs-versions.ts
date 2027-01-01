@@ -30,6 +30,7 @@ export const DOCS_VERSIONS: Record<DocsVersionId, VersionInfo> = {
       '@mcpose/otel': PUBLISHED_V3.otel,
       '@mcpose/store-redis': PUBLISHED_V3.storeRedis,
       '@mcpose/store-postgres': PUBLISHED_V3.storePostgres,
+      '@mcpose/hold': PUBLISHED_V3.hold,
     },
   },
   v2: {
@@ -147,6 +148,24 @@ export const UNAVAILABLE_TOPICS_V2: Record<string, UnavailableTopicInfo> = {
     v3Url: '/docs/v3/migration/upgrade-to-3-2/',
     fallbackUrl: '/docs/v2/',
   },
+  hold: {
+    topicId: 'hold',
+    title: '@mcpose/hold (experimental)',
+    message: 'This topic is not available in v2',
+    description:
+      'The experimental @mcpose/hold package, which holds risky tool calls for approval, is a separate command. It is documented beside v3 and works without any other mcpose package.',
+    v3Url: '/docs/v3/hold/',
+    fallbackUrl: '/docs/v2/concepts/proxy-model/',
+  },
+  'project-direction': {
+    topicId: 'project-direction',
+    title: 'Direction',
+    message: 'This topic is not available in v2',
+    description:
+      'The direction of the project covers the stable 3.x line and the experimental @mcpose/hold. It is not maintained as historical v2 documentation.',
+    v3Url: '/docs/v3/project/direction/',
+    fallbackUrl: '/docs/v2/',
+  },
   'project-roadmap': {
     topicId: 'project-roadmap',
     title: 'Roadmap',
@@ -187,6 +206,8 @@ const SLUG_TO_TOPIC: Record<string, string> = {
   'recipes/oauth-upstream': 'recipes-oauth-upstream',
   'migration/from-v2': 'migration-from-v2',
   'migration/upgrade-to-3-2': 'migration-upgrade-to-3-2',
+  hold: 'hold',
+  'project/direction': 'project-direction',
   'project/security': 'project-security',
   'project/roadmap': 'project-roadmap',
   'project/contributing': 'project-contributing',
@@ -197,6 +218,8 @@ const SLUG_TO_TOPIC: Record<string, string> = {
 
 export const getTopicIdFromPath = (slugPath: string): string | null => {
   const normalized = slugPath.replace(/^\/+|\/+$/g, '');
+  /* All pages about @mcpose/hold are one topic: none has a v2 counterpart. */
+  if (normalized.startsWith('hold/')) return 'hold';
   return SLUG_TO_TOPIC[normalized] ?? null;
 };
 

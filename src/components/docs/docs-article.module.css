@@ -5,6 +5,13 @@
   scroll-margin-top: 112px;
 }
 
+.subHeading {
+  font-size: 19px;
+  line-height: 1.4;
+  margin: 32px 0 12px;
+  scroll-margin-top: 112px;
+}
+
 .paragraph {
   margin: 0 0 20px;
   font-size: 16px;
@@ -33,6 +40,8 @@
 
 .link { color: var(--color-accent); }
 .codeFrame { margin: 24px 0; }
+/* Plain text has no token colours, so it must take the colour of the frame. */
+.codeFrame code { color: inherit; }
 .note { margin: 24px 0; }
 .note strong { color: var(--color-text); }
 .note code { font-family: var(--font-mono); }

@@ -123,6 +123,8 @@ export default async function DocsPage({ params }: PageProps) {
     : undefined;
 
   const MDX = page.data.body;
+  /* The h1 of the body is not rendered, so its entry would point nowhere. */
+  const toc = page.data.toc.filter((item) => item.depth > 1);
   const isStub = page.data.stub === true;
 
   return (
@@ -142,12 +144,12 @@ export default async function DocsPage({ params }: PageProps) {
         >
           <Breadcrumb trail={breadcrumbTrail(pageTree, page.url, page.data.title, typedVersion)} />
           <h1 className={styles.title}>{page.data.title}</h1>
-          <MobileToc items={page.data.toc} />
+          <MobileToc items={toc} />
           <MDX components={getMDXComponents({ h1: () => null })} />
           <Pager prev={prevTarget} next={nextTarget} />
         </article>
       </main>
-      <Toc items={page.data.toc} />
+      <Toc items={toc} />
     </>
   );
 }

@@ -1,0 +1,158 @@
+---
+title: "Verify a trail"
+description: "Check an exported trail of @mcpose/hold offline with a public key, and know what the check does not show."
+---
+
+Check a trail that somebody gave you, or let somebody else check yours.
+`verify` works offline, and needs only the exported file and the operator's public key.
+
+<Experimental />
+
+## Export and check [#verify]
+
+```bash title="terminal" copy="commands"
+npx mcpose-hold export > trail.jsonl
+npx mcpose-hold verify trail.jsonl --public-key signing.pub --checkpoints checkpoints.jsonl
+```
+
+`signing.pub` is in the directory `keys` of the state directory.
+It exits with 0 when the trail verifies.
+When it does not, it exits with 1 and names the record:
+
+```text title="output" copy="none"
+result       FAILED at seq 8: hash chain mismatch, the record was changed or records before it were removed
+```
+
+**Get the public key from the operator**, and not from whoever gave you the file.
+
+## Keep checkpoints outside [#checkpoints]
+
+Without a checkpoint, nobody can see that the newest records were removed.
+Here the last two records are cut off.
+Without a checkpoint the file still verifies, with a warning.
+With one, the check fails:
+
+```text title="output, shortened" copy="none"
+$ npx mcpose-hold verify cut.jsonl --public-key signing.pub
+warning      no outside checkpoint given: removal of the newest records cannot be detected
+result       VERIFIED up to seq 19, as far as this file goes
+
+$ npx mcpose-hold verify cut.jsonl --public-key signing.pub --checkpoints checkpoints.jsonl
+result       FAILED: the file ends at seq 19, and an outside checkpoint names seq 21
+```
+
+Copy `checkpoints.jsonl` often to a place that the writer of the ledger cannot change.
+The copy beside the ledger proves nothing.
+
+## What it can find [#finds]
+
+| You give | It also finds |
+| --- | --- |
+| The public key | A changed, inserted, reordered, or removed record, unless the file was cut after a sealed record or sealed again with the signing key |
+| `--checkpoints` or `--expect-head`, kept outside the ledger | Both of those, up to the newest one given |
+| `--payloads` | An argument, result, summary, or note that is not the one recorded |
+| `--secret-file` | A record written without the secret |
+
+Read the result line to its end: "as far as this file goes" is a limit.
+
+## What it cannot show [#not-shown]
+
+- A call that did not pass through the wrapper.
+- A change after the newest checkpoint that was kept outside.
+- Whether the server did what it reported.
+- Who held the token of an approver.
+- That the approval was wise.
+
+## Arguments and results [#payloads]
+
+The trail holds only commitments to arguments and results.
+Names of tools, agents, and approvers are in the trail itself.
+
+The arguments and results are in clear in `ledger.db`, beside the trail.
+Protect that file and its copies.
+**No command erases them**, so do not use 0.x where you have a duty to erase what the arguments contain.
+
+To show that an argument is the recorded one, export it too:
+
+```text title="output, shortened" copy="none"
+$ npx mcpose-hold export --with-payloads payloads.jsonl > trail.jsonl
+$ npx mcpose-hold verify trail.jsonl --public-key signing.pub --checkpoints checkpoints.jsonl --payloads payloads.jsonl
+payloads     14 commitments matched
+result       VERIFIED up to seq 21
+```
+
+## Check it in code [#code]
+
+`verifyTrail` returns the same result as an object.
+Give it the lines as text, because a repeated key cannot be seen in parsed values.
+
+```ts title="verify.ts"
+import { createPublicKey } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { verifyTrail } from '@mcpose/hold';
+
+const lines = (path: string) =>
+  readFileSync(path, 'utf8').trimEnd().split('\n');
+
+const result = await verifyTrail(lines('trail.jsonl'), {
+  publicKey: createPublicKey(readFileSync('signing.pub', 'utf8')),
+  checkpoints: lines('checkpoints.jsonl'),
+});
+
+if (result.ok) {
+  const { lastSeq, anchoredSeq } = result.report;
+  console.log(`verified up to ${lastSeq}, fixed by a checkpoint up to ${anchoredSeq}`);
+} else {
+  console.error(result.failure.message);
+  process.exitCode = 1;
+}
+```
+
+```text title="output" copy="none"
+verified up to 21, fixed by a checkpoint up to 21
+```
+
+After `anchoredSeq`, removal cannot be detected.
+The format of the trail is specified in [ADR-0026](https://github.com/amir-gorji/mcpose/blob/main/docs/adr/0026-the-hold-trail-two-chains-a-seal-per-commit-and-commitments.md).
+
+## Start a new ledger [#rotate]
+
+Use `ledger rotate` when the ledger is damaged, or to change the keys.
+Do not delete the file: then nothing shows that there was one.
+Stop each wrapper and the approval endpoint first.
+
+```text title="output, paths shortened" copy="none"
+$ npx mcpose-hold ledger rotate --reason "disk error on 18 January"
+new ledger b274059a506a562e1d3968ef451d78ca, linked to f9acb2a32da572aba436e05f6fb9827d at seq 22
+the old files are kept as
+  ~/.local/state/mcpose-hold/ledger.db.20270101T062633873Z
+  ~/.local/state/mcpose-hold/checkpoints.jsonl.20270101T062633873Z
+limits count as used up until their window has passed once
+every call that changes something needs approval for one repeat window
+unknown outcomes carried over: 0
+holds did not carry over, approved or not
+the active policy stays active
+```
+
+The new trail names the last record of the old one.
+To check both and the link between them:
+
+```text title="output, shortened" copy="none"
+$ npx mcpose-hold export --ledger ~/.local/state/mcpose-hold/ledger.db.20270101T062633873Z > old.jsonl
+$ npx mcpose-hold export > new.jsonl
+$ npx mcpose-hold verify new.jsonl --public-key signing.pub --previous old.jsonl
+replaced     by os:<user>, reason "disk error on 18 January"
+link         ok        the given previous trail has seq 22 as linked
+result       VERIFIED up to seq 1, as far as this file goes
+```
+
+## Show it to an auditor [#audit]
+
+A trail is evidence for what it recorded, and no certificate.
+Three things have to be true before it is worth showing:
+
+1. The agent has no other way to the server.
+2. The wrapper, its files, and the approver's token are [out of the agent's reach](/docs/v3/hold/approvals/#separate-users).
+3. The checkpoints are copied often to a place that the operator of the wrapper cannot change.
+
+The library has a page that says, [control by control](https://github.com/amir-gorji/mcpose/blob/main/docs/hold/evidence-for.md), what the trail is evidence for and what you still have to do.

@@ -1,0 +1,96 @@
+---
+title: "@mcpose/hold"
+description: "Experimental: hold the risky tool calls of an AI agent until a person you named says yes, and keep an audit trail that others can check."
+---
+
+Hold a risky tool call until a person you named says yes, and show later what was asked, who answered, and what was sent.
+
+An agent gets its tools from MCP servers, and some of these tools delete, pay, or send.
+`mcpose-hold` is a command that stands between your MCP client and one such server.
+
+<Experimental />
+
+## Known limits [#known-limits]
+
+Read these before you rely on it.
+
+- **Only tool calls that go through the wrapper are governed.**
+  An agent that has the credential of the server, or another way to reach it, goes around it.
+- **The same operating-system user is no boundary.**
+  An agent that runs commands as the user who owns the files of this package can read and change them.
+  A hold then protects against a model that was misled, and not against a hostile program.
+  The [setup with separate users](/docs/v3/hold/approvals/#separate-users) is for the other case.
+- **Arguments and results are stored in clear, and there is no command to erase them.**
+- **Tools only.** Prompts, resources, and everything else of MCP are not passed on.
+- **One server for each wrapper, and one host with a local disk.** Several machines cannot share limits or holds.
+- **Linux is tested.** macOS is not, and Windows is not supported.
+- **How models behave when a call is held is not measured yet.** See [clients](/docs/v3/hold/clients/).
+
+The [threat model](/docs/v3/hold/threat-model/) has the full list.
+
+## What it does [#what]
+
+1. **It decides.**
+   A policy file says for each tool whether it is open, closed, or needs a yes.
+   In enforce mode, a tool that the file does not name is neither offered nor called, also one that the server adds later.
+2. **It holds.**
+   A call that needs approval is not sent before somebody approved it.
+   The approval is for that one exact call, and it sends one call at most.
+3. **It limits.**
+   Amounts and numbers of calls add up over time, over several processes and over restarts.
+4. **It records.**
+   A call that changes something is in a sealed audit trail before it is sent, and its outcome is added after.
+   Others can check an exported trail offline with your public key.
+
+It starts in **observe mode**, which holds and refuses nothing.
+The first thing it gives you is a report of what your agent did, and what a rule would have done.
+
+## When to reach for it [#when]
+
+- Your agent can do something that is hard to undo, and you want a person to see exactly that call first.
+- You want a ceiling on what an agent can spend, delete, or send in a day, and it has to survive a restart.
+- You have to show later what was asked, who said yes, and what was sent.
+- You only want to know what your agent does.
+
+It is not the right tool when you need one policy for many users, or for many servers behind one address.
+[`mcpose`](/docs/v3/packages/mcpose/) does that.
+It is stable, and it allows or refuses a call without holding it.
+
+## How it differs from mcpose 3.x [#two-parts]
+
+| | `mcpose` 3.x | `@mcpose/hold` 0.x |
+| --- | --- | --- |
+| Status | Stable | Experimental |
+| You use it as | A library in a proxy that you write | A command in front of one server |
+| A call is | Allowed or refused | Allowed, refused, or held for approval |
+| Budgets | Number of calls in one HTTP session | Amounts and numbers over time, across processes |
+| The record of a tool call is written | After the call returned or was refused | Before a changing call is sent, and again after |
+| A trail is checked with | The signing secret | The public key |
+| Node.js | 20 or newer | 22.13 or newer |
+
+The package needs no other mcpose package, and the two use different majors of the MCP SDK.
+
+## Start here [#next]
+
+<LinkCards>
+  <LinkCard
+    href="/docs/v3/hold/quick-start/"
+    title="Hold quick start →"
+    body="From an empty directory to a tool call that is held, approved, and proved."
+  />
+  <LinkCard
+    href="/docs/v3/hold/approvals/"
+    title="Approve held calls →"
+    body="Name an approver, and keep the agent away from the approval."
+  />
+  <LinkCard
+    href="/docs/v3/hold/threat-model/"
+    title="Hold threat model →"
+    body="Whom it trusts, what it defends against, and what it is known to miss."
+  />
+  <LinkCard
+    href="/docs/v3/hold/evidence/"
+    title="Hold evidence →"
+    body="The test results of 0.1.0, and what they do not show."
+  />
+</LinkCards>

@@ -1,0 +1,73 @@
+---
+title: "Direction"
+description: "Where mcpose is going: the stages of the experimental hold, and the gate that decides what comes after it."
+---
+
+See where the project is going, and what would change its course.
+This page describes plans, and everything on it that is not released says so.
+
+## What mcpose is becoming [#becoming]
+
+mcpose began as a proxy between an MCP client and an MCP server.
+It applies middleware to what passes through: identity, policy, consent, redaction, and an audit trail.
+
+The next step is about single actions: a tool call that deletes, pays, sends, or changes something, made by a program that nobody is watching at that moment.
+The first release of that step is [`@mcpose/hold`](/docs/v3/hold/), which is experimental, 0.x.
+
+The first user is a team that runs unattended agents against MCP servers that it does not own.
+
+## Two lines [#lines]
+
+| Line | Status | What to expect |
+| --- | --- | --- |
+| `mcpose` 3.x and its packages | Stable | It keeps receiving fixes, and its audit format v2 stays verifiable. |
+| `@mcpose/hold` 0.x | Experimental | Anything may change between releases, the format of its audit trail included. |
+
+## The stages [#stages]
+
+**Stage 0, done: measure, and settle on paper.**
+How MCP clients treat a held call, and how the ledger behaves when a process is killed, were measured first.
+How models behave was not, and is [still open](/docs/v3/hold/clients/#not-measured).
+The design, the record format, and the pass criteria were written before the first result.
+
+**Stage 1, now: a small experimental package.**
+`@mcpose/hold` 0.1.0 covers one server for each wrapper, one host, and tools only.
+It starts in observe mode, which holds and refuses nothing.
+
+**Then the gate.**
+
+## The gate [#gate]
+
+By January 29, 2027, two things must have happened:
+
+1. Three people whom the maintainer does not know ran `@mcpose/hold` against a real server.
+2. At least one of them turned on a hold.
+
+There is no telemetry, so this is counted only from [run cards](/docs/v3/hold/report/#run-card) that people choose to post.
+A card holds counts and versions, and nothing that identifies a deployment.
+Downloads and stars are not counted.
+
+If you ran it, [post your card](https://github.com/amir-gorji/mcpose/issues/new?template=i_ran_it.md).
+
+## What follows [#after]
+
+**When the gate is met,** the hold becomes the centre of mcpose.
+The order of the next work comes from what those users asked for, and a new major follows, with a migration path for users of 3.x.
+None of that is released.
+
+**When it is not met,** the hold is frozen, and its README says so.
+mcpose steps back to the independent check: the trail format, the offline verifier, and the test kit that counts effects.
+
+Either way, the result and the decision are written down in public, and the 3.x line stays maintained.
+
+## What mcpose will not do [#not]
+
+- It will not become a hosted service, a console, or a policy language.
+- It will not put a model in the decision path, or try to tell from the text whether a model was manipulated.
+- It will not call anything compliant.
+  The trail is evidence for a control, and you still own the control.
+- It will not collect telemetry.
+- It will not be an identity provider or a payment system.
+
+The full text is the [vision](https://github.com/amir-gorji/mcpose/blob/main/VISION.md) in the library repository.
+What is known to be missing from 3.x is on the [roadmap](/docs/v3/project/roadmap/#known-limits).

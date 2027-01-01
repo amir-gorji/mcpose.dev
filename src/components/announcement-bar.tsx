@@ -4,16 +4,16 @@ import styles from './announcement-bar.module.css';
 export default function AnnouncementBar() {
   return (
     <div className={styles.bar}>
-      <span className={styles.kicker}>mcpose 3.2.0</span>
+      <span className={styles.kicker}>@mcpose/hold 0.1.0</span>
       <span className={styles.textDesktop}>
-        Run a closed proxy: only the tools you list exist for the client.
+        Experimental: hold a risky tool call until a person says yes.
       </span>
       <span className={styles.textMobile}>
-        Closed proxies.
+        Experimental.
       </span>
-      <Link href="/docs/v3/migration/upgrade-to-3-2/" className={styles.link}>
-        <span className={styles.textDesktop}>Explore what’s new →</span>
-        <span className={styles.textMobile}>What’s new →</span>
+      <Link href="/docs/v3/hold/" className={styles.link}>
+        <span className={styles.textDesktop}>See what it does →</span>
+        <span className={styles.textMobile}>See it →</span>
       </Link>
     </div>
   );

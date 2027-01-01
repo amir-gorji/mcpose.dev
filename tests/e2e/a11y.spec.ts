@@ -9,6 +9,11 @@ test.describe('Accessibility Audits (WCAG 2.2 AA)', () => {
     '/docs/v3/getting-started/quick-start/',
     '/docs/v2/concepts/proxy-model/',
     '/docs/v3/packages/store-postgres/',
+    '/docs/v3/hold/',
+    '/docs/v3/hold/quick-start/',
+    '/docs/v3/hold/approvals/',
+    '/docs/v3/hold/evidence/',
+    '/docs/v3/project/direction/',
   ];
 
   for (const route of routes) {

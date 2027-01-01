@@ -79,6 +79,21 @@ test.describe('Docs Navigation & Versioning (D04, D05)', () => {
     await expect(v2HomeLink).toHaveAttribute('href', '/docs/v2/');
   });
 
+  test('a page about the hold has no v2 counterpart and says so', async ({ page, isMobile }) => {
+    await page.goto('/docs/v3/hold/quick-start/');
+    await expect(page.locator('main').getByText('Experimental · 0.x')).toBeVisible();
+
+    if (isMobile) {
+      await page.locator('button[aria-label="Open docs navigation"]').click();
+    }
+    const scope = isMobile ? 'nav[aria-label="Docs navigation"]' : 'aside';
+    await page.locator(`${scope} button[aria-haspopup="menu"]:has-text("v3")`).click();
+    await page.locator('a[role="menuitem"]:has-text("v2")').click();
+
+    await expect(page).toHaveURL(/\/docs\/v2\/unavailable\/hold\//);
+    await expect(page.locator('h1')).toHaveText('@mcpose/hold (experimental)');
+  });
+
   test('arbitrary unknown slug returns 404', async ({ page }) => {
     await page.goto('/docs/v3/non-existent-topic-xyz/');
     // In static export or 404 page
